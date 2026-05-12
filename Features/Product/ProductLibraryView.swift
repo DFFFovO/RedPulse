@@ -83,7 +83,7 @@ struct ProductLibraryView: View {
             service.configure(with: modelContext)
             service.fetchProducts()
         }
-        .onChange(of: products.count) { _ in
+        .onChange(of: products.count) { _, _ in
             service.fetchProducts()
         }
     }

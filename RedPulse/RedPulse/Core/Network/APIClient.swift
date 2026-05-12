@@ -10,15 +10,15 @@ public enum APIClientError: Error {
     case unknown
 }
 
-public protocol TokenProvider: AnyObject {
-    func getToken() -> String?
+public protocol TokenProvider: AnyObject, Sendable {
+    nonisolated func getToken() -> String?
     func refreshToken() async throws -> String
 }
 
-public struct Config {
+public struct Config: Sendable {
     public var baseURL: URL
 
-    public init(baseURL: URL) {
+    public nonisolated init(baseURL: URL) {
         self.baseURL = baseURL
     }
 }
@@ -166,13 +166,13 @@ public actor APIClient {
 }
 
 private struct BodyEndpoint: Endpoint {
-    let path: String
-    let method: HTTPMethod
-    let headers: [String: String]?
-    let queryParameters: [String: String]?
-    let body: Data?
+    nonisolated let path: String
+    nonisolated let method: HTTPMethod
+    nonisolated let headers: [String: String]?
+    nonisolated let queryParameters: [String: String]?
+    nonisolated let body: Data?
 
-    init(wrapping endpoint: Endpoint, data: Data) {
+    nonisolated init(wrapping endpoint: Endpoint, data: Data) {
         self.path = endpoint.path
         self.method = endpoint.method
         var mergedHeaders = endpoint.headers ?? [:]

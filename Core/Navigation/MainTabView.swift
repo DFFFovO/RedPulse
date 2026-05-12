@@ -46,7 +46,7 @@ struct MainTabView: View {
                 deepLinkHandler.handleDeepLink(url)
             }
         }
-        .onChange(of: deepLinkHandler.pendingAction) { action in
+        .onChange(of: deepLinkHandler.pendingAction) { _, action in
             guard let action = action else { return }
             switch action {
             case .product:

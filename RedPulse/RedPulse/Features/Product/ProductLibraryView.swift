@@ -88,7 +88,7 @@ struct ProductLibraryView: View {
             service.configure(with: modelContext)
             service.fetchProducts()
         }
-        .onChange(of: products.count) { _ in
+        .onChange(of: products.count) { _, _ in
             service.fetchProducts()
         }
     }
@@ -190,6 +190,9 @@ struct ProductLibraryView: View {
                 Divider()
 
                 VStack(alignment: .leading, spacing: 8) {
+                    if !product.productSpec.isEmpty {
+                        labelRow(title: "产品规格", value: product.productSpec)
+                    }
                     if !product.sellingPoints.isEmpty {
                         labelRow(title: "核心卖点", value: product.sellingPoints)
                     }
@@ -201,6 +204,9 @@ struct ProductLibraryView: View {
                     }
                     if !product.priceRange.isEmpty {
                         labelRow(title: "价格区间", value: product.priceRange)
+                    }
+                    if let kws = product.monitorKeywords, !kws.isEmpty {
+                        labelRow(title: "监控关键词", value: kws.joined(separator: "、"))
                     }
                 }
 
@@ -259,7 +265,7 @@ struct ProductLibraryView: View {
     }
 
     private var monitoringWordCount: Int {
-        0
+        products.reduce(0) { $0 + ($1.monitorKeywords?.count ?? 0) }
     }
 
     private func draftsCount(for productId: UUID) -> Int {
@@ -271,17 +277,31 @@ struct ProductCardView: View {
     let product: ProductModel
     let draftCount: Int
 
+    private var monitorCount: Int { product.monitorKeywords?.count ?? 0 }
+    private var imageCount: Int { product.imageDataList.count }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
-                Text(product.name)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(RPColor.textPrimary)
-                    .lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(product.name)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(RPColor.textPrimary)
+                        .lineLimit(2)
+                    if !product.productSpec.isEmpty {
+                        Text(product.productSpec)
+                            .font(.system(size: 11))
+                            .foregroundColor(RPColor.textTertiary)
+                    }
+                }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(RPColor.textTertiary)
+                if let firstImage = product.imageDataList.first.flatMap({ UIImage(data: $0) }) {
+                    Image(uiImage: firstImage)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 36, height: 36)
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
             }
 
             if !product.tonePreference.isEmpty {
@@ -290,17 +310,18 @@ struct ProductCardView: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 6) {
-                Image(systemName: "doc.text.fill")
-                    .font(.system(size: 11))
-                    .foregroundColor(RPColor.textTertiary)
-                Text("已生成 \(draftCount) 篇")
-                    .font(.system(size: 12))
-                    .foregroundColor(RPColor.textSecondary)
+            HStack(spacing: 10) {
+                metaItem(icon: "doc.text.fill", text: "\(draftCount) 篇")
+                if monitorCount > 0 {
+                    metaItem(icon: "bell.fill", text: "\(monitorCount) 词")
+                }
+                if imageCount > 0 {
+                    metaItem(icon: "photo.fill", text: "\(imageCount) 图")
+                }
             }
         }
         .padding(16)
-        .frame(height: 150)
+        .frame(height: 156)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RPColor.surface)
         .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
@@ -309,6 +330,16 @@ struct ProductCardView: View {
                 .stroke(RPColor.border, lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
+    }
+
+    private func metaItem(icon: String, text: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 10))
+            Text(text)
+                .font(.system(size: 11))
+        }
+        .foregroundColor(RPColor.textSecondary)
     }
 }
 

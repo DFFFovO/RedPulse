@@ -86,7 +86,7 @@ struct ProductEditView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("请输入产品名称（2-30个字符）", text: $name)
                     .textInputAutocapitalization(.never)
-                    .onChange(of: name) { newValue in
+                    .onChange(of: name) { _, newValue in
                         if newValue.count > maxNameLength {
                             name = String(newValue.prefix(maxNameLength))
                         }
@@ -127,7 +127,7 @@ struct ProductEditView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextEditor(text: $sellingPoints)
                     .frame(minHeight: 80)
-                    .onChange(of: sellingPoints) { newValue in
+                    .onChange(of: sellingPoints) { _, newValue in
                         if newValue.count > maxSellingPointsLength {
                             sellingPoints = String(newValue.prefix(maxSellingPointsLength))
                         }
@@ -151,7 +151,7 @@ struct ProductEditView: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("例如：25-35岁职场女性", text: $targetAudience)
-                    .onChange(of: targetAudience) { newValue in
+                    .onChange(of: targetAudience) { _, newValue in
                         if newValue.count > maxAudienceLength {
                             targetAudience = String(newValue.prefix(maxAudienceLength))
                         }
@@ -202,7 +202,7 @@ struct ProductEditView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextEditor(text: $notes)
                     .frame(minHeight: 80)
-                    .onChange(of: notes) { newValue in
+                    .onChange(of: notes) { _, newValue in
                         if newValue.count > maxNotesLength {
                             notes = String(newValue.prefix(maxNotesLength))
                         }

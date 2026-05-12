@@ -39,12 +39,15 @@ final class ProductService: ObservableObject {
 
     func addProduct(
         name: String,
+        productSpec: String = "",
         tone: String,
         sellingPoints: String,
         targetAudience: String,
         category: String,
         priceRange: String,
-        notes: String
+        notes: String,
+        monitorKeywords: [String] = [],
+        imageDataList: [Data] = []
     ) throws {
         guard let context = modelContext else { return }
 
@@ -54,12 +57,15 @@ final class ProductService: ObservableObject {
 
         let product = ProductModel(
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            productSpec: productSpec.trimmingCharacters(in: .whitespacesAndNewlines),
             tonePreference: tone,
             sellingPoints: sellingPoints,
             targetAudience: targetAudience,
             category: category,
             priceRange: priceRange,
-            notes: notes
+            notes: notes,
+            monitorKeywords: monitorKeywords,
+            imageDataList: imageDataList
         )
         context.insert(product)
         try context.save()

@@ -56,7 +56,7 @@ public struct LoginView: View {
                 countdownSeconds = 60
             }
         }
-        .onChange(of: authService.isAuthenticated) { isAuthenticated in
+        .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
             if isAuthenticated { isLoading = false }
         }
     }
@@ -151,7 +151,7 @@ public struct LoginView: View {
                     .font(.system(size: 15))
                     .foregroundColor(RPColor.textPrimary)
                     .focused($focused, equals: .phone)
-                    .onChange(of: phoneNumber) { newValue in
+                    .onChange(of: phoneNumber) { _, newValue in
                         var processed = newValue.filter(\.isNumber)
                         if processed.count > 11 { processed = String(processed.prefix(11)) }
                         phoneNumber = processed
@@ -181,7 +181,7 @@ public struct LoginView: View {
                     .font(.system(size: 15))
                     .foregroundColor(RPColor.textPrimary)
                     .focused($focused, equals: .code)
-                    .onChange(of: verificationCode) { newValue in
+                    .onChange(of: verificationCode) { _, newValue in
                         var processed = newValue.filter(\.isNumber)
                         if processed.count > 6 { processed = String(processed.prefix(6)) }
                         verificationCode = processed

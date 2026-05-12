@@ -432,7 +432,6 @@ struct RiskDetectionView: View {
         let newDetected = await detector.detect(in: currentContent)
         // 合并原已替换的 word id 与新检测结果
         var merged: [DetectedWord] = []
-        let existingIds = Set(detectedWords.map { $0.id })
         for newWord in newDetected {
             if let existing = detectedWords.first(where: { $0.word == newWord.word && $0.type == newWord.type }) {
                 // 保留原有的 id，以便 replacedWords 跟踪
@@ -547,7 +546,6 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let width = bounds.width
         var currentX: CGFloat = bounds.minX
         var currentY: CGFloat = bounds.minY
         var currentRowHeight: CGFloat = 0

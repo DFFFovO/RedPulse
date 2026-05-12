@@ -58,7 +58,7 @@ public struct LoginView: View {
                 }
             }
         }
-        .onChange(of: authService.isAuthenticated) { isAuthenticated in
+        .onChange(of: authService.isAuthenticated) { _, isAuthenticated in
             if isAuthenticated {
                 isLoading = false
             }
@@ -97,7 +97,7 @@ public struct LoginView: View {
             TextField("请输入11位手机号码", text: $phoneNumber)
                 .keyboardType(.numberPad)
                 .font(.body)
-                .onChange(of: phoneNumber) { newValue in
+                .onChange(of: phoneNumber) { _, newValue in
                     var processed = newValue.filter(\.isNumber)
                     if processed.count > 11 { processed = String(processed.prefix(11)) }
                     phoneNumber = processed
@@ -118,7 +118,7 @@ public struct LoginView: View {
                 TextField("请输入6位验证码", text: $verificationCode)
                     .keyboardType(.numberPad)
                     .font(.body)
-                    .onChange(of: verificationCode) { newValue in
+                    .onChange(of: verificationCode) { _, newValue in
                         var processed = newValue.filter(\.isNumber)
                         if processed.count > 6 { processed = String(processed.prefix(6)) }
                         verificationCode = processed

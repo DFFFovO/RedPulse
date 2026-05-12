@@ -247,11 +247,11 @@ private struct FeedbackResponse: Codable {
 private enum FeedbackEndpoint: Endpoint {
     case submit
 
-    var path: String {
+    nonisolated var path: String {
         return "/feedback"
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         return .POST
     }
 }

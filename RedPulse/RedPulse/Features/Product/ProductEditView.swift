@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import PhotosUI
 
 struct ProductEditView: View {
     @Environment(\.dismiss) private var dismiss
@@ -8,12 +9,17 @@ struct ProductEditView: View {
     var editProduct: ProductModel?
 
     @State private var name = ""
+    @State private var productSpec = ""
     @State private var tonePreference = "活泼可爱"
     @State private var sellingPoints = ""
     @State private var targetAudience = ""
     @State private var category = ""
     @State private var priceRange = ""
     @State private var notes = ""
+    @State private var monitorKeywords: [String] = []
+    @State private var keywordInput: String = ""
+    @State private var imageDataList: [Data] = []
+    @State private var photoPickerItems: [PhotosPickerItem] = []
 
     @State private var isLoading = false
     @State private var showDeleteAlert = false
@@ -22,13 +28,18 @@ struct ProductEditView: View {
     @State private var nameError: String?
 
     private let toneOptions = ["活泼可爱", "专业理性", "文艺清新", "接地气口语化"]
-    private let categoryOptions = ["美妆护肤", "食品饮料", "家居百货", "母婴用品", "服装配饰", "数码", "其他"]
-    private let priceOptions = ["0-50元", "50-200元", "200-500元", "500元以上"]
+    private let categoryOptions = ["美妆护肤", "香水彩妆", "个人护理", "其他"]
+    private let priceOptions = ["50元以下", "50-200元", "200-500元", "500元以上"]
 
     private let maxNameLength = 30
+    private let maxSpecLength = 10
     private let maxSellingPointsLength = 500
     private let maxAudienceLength = 100
     private let maxNotesLength = 500
+    private let maxKeywordLength = 20
+    private let maxKeywordCount = 20
+    private let maxImageCount = 9
+    private let maxImageBytes = 5 * 1024 * 1024
 
     private var isEditing: Bool {
         editProduct != nil
@@ -38,11 +49,14 @@ struct ProductEditView: View {
         NavigationStack {
             Form {
                 nameSection
+                specSection
                 toneSection
                 sellingPointsSection
                 targetAudienceSection
                 categorySection
                 priceSection
+                monitorKeywordsSection
+                imagesSection
                 notesSection
 
                 if isEditing {
@@ -89,7 +103,7 @@ struct ProductEditView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("请输入产品名称（2-30个字符）", text: $name)
                     .textInputAutocapitalization(.never)
-                    .onChange(of: name) { newValue in
+                    .onChange(of: name) { _, newValue in
                         if newValue.count > maxNameLength {
                             name = String(newValue.prefix(maxNameLength))
                         }
@@ -113,6 +127,29 @@ struct ProductEditView: View {
         }
     }
 
+    private var specSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("如：50ml / 10片装 / 120g", text: $productSpec)
+                    .onChange(of: productSpec) { _, newValue in
+                        if newValue.count > maxSpecLength {
+                            productSpec = String(newValue.prefix(maxSpecLength))
+                        }
+                    }
+                HStack {
+                    Spacer()
+                    Text("\(productSpec.count)/\(maxSpecLength)")
+                        .font(.caption)
+                        .foregroundColor(productSpec.count > maxSpecLength ? RPColor.danger : .secondary)
+                }
+            }
+        } header: {
+            Text("产品规格")
+        } footer: {
+            Text("可选，最多 10 个字符")
+        }
+    }
+
     private var toneSection: some View {
         Section {
             Picker("词风偏好", selection: $tonePreference) {
@@ -125,12 +162,110 @@ struct ProductEditView: View {
         }
     }
 
+    private var monitorKeywordsSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    TextField("输入关键词后回车添加", text: $keywordInput)
+                        .submitLabel(.done)
+                        .onSubmit { addKeyword() }
+                        .onChange(of: keywordInput) { _, newValue in
+                            if newValue.count > maxKeywordLength {
+                                keywordInput = String(newValue.prefix(maxKeywordLength))
+                            }
+                        }
+
+                    Button(action: addKeyword) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 22))
+                            .foregroundColor(canAddKeyword ? RPColor.brand : RPColor.textTertiary)
+                    }
+                    .disabled(!canAddKeyword)
+                }
+
+                if !monitorKeywords.isEmpty {
+                    FlowChips(items: monitorKeywords) { keyword in
+                        monitorKeywords.removeAll { $0 == keyword }
+                    }
+                }
+            }
+        } header: {
+            Text("监控关键词")
+        } footer: {
+            Text("用于舆情监控。最多 \(maxKeywordCount) 个，每词不超过 \(maxKeywordLength) 字。当前 \(monitorKeywords.count)/\(maxKeywordCount)")
+        }
+    }
+
+    private var imagesSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80, maximum: 100), spacing: 10)], spacing: 10) {
+                    ForEach(Array(imageDataList.enumerated()), id: \.offset) { index, data in
+                        ZStack(alignment: .topTrailing) {
+                            if let ui = UIImage(data: data) {
+                                Image(uiImage: ui)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 80, height: 80)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            } else {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(RPColor.surfaceAlt)
+                                    .frame(width: 80, height: 80)
+                            }
+                            Button {
+                                imageDataList.remove(at: index)
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 18))
+                                    .foregroundColor(.white)
+                                    .background(Circle().fill(Color.black.opacity(0.45)))
+                            }
+                            .offset(x: 6, y: -6)
+                        }
+                    }
+
+                    if imageDataList.count < maxImageCount {
+                        PhotosPicker(
+                            selection: $photoPickerItems,
+                            maxSelectionCount: maxImageCount - imageDataList.count,
+                            matching: .images
+                        ) {
+                            VStack(spacing: 4) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 22, weight: .semibold))
+                                    .foregroundColor(RPColor.brand)
+                                Text("添加")
+                                    .font(.caption2)
+                                    .foregroundColor(RPColor.textSecondary)
+                            }
+                            .frame(width: 80, height: 80)
+                            .background(RPColor.brandTintBg)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(RPColor.brand.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            )
+                        }
+                        .onChange(of: photoPickerItems) { _, newItems in
+                            Task { await loadPickedImages(newItems) }
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("产品参考图")
+        } footer: {
+            Text("可选。AI 配图生成的视觉锚点。最多 \(maxImageCount) 张，单张自动压缩至 5MB 内。当前 \(imageDataList.count)/\(maxImageCount)")
+        }
+    }
+
     private var sellingPointsSection: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 TextEditor(text: $sellingPoints)
                     .frame(minHeight: 80)
-                    .onChange(of: sellingPoints) { newValue in
+                    .onChange(of: sellingPoints) { _, newValue in
                         if newValue.count > maxSellingPointsLength {
                             sellingPoints = String(newValue.prefix(maxSellingPointsLength))
                         }
@@ -154,7 +289,7 @@ struct ProductEditView: View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
                 TextField("例如：25-35岁职场女性", text: $targetAudience)
-                    .onChange(of: targetAudience) { newValue in
+                    .onChange(of: targetAudience) { _, newValue in
                         if newValue.count > maxAudienceLength {
                             targetAudience = String(newValue.prefix(maxAudienceLength))
                         }
@@ -205,7 +340,7 @@ struct ProductEditView: View {
             VStack(alignment: .leading, spacing: 8) {
                 TextEditor(text: $notes)
                     .frame(minHeight: 80)
-                    .onChange(of: notes) { newValue in
+                    .onChange(of: notes) { _, newValue in
                         if newValue.count > maxNotesLength {
                             notes = String(newValue.prefix(maxNotesLength))
                         }
@@ -278,12 +413,15 @@ struct ProductEditView: View {
     private func populateFields() {
         guard let product = editProduct else { return }
         name = product.name
+        productSpec = product.productSpec
         tonePreference = product.tonePreference
         sellingPoints = product.sellingPoints
         targetAudience = product.targetAudience
         category = product.category
         priceRange = product.priceRange
         notes = product.notes
+        monitorKeywords = product.monitorKeywords ?? []
+        imageDataList = product.imageDataList
     }
 
     private func saveProduct() {
@@ -299,12 +437,15 @@ struct ProductEditView: View {
         do {
             if let product = editProduct {
                 product.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                product.productSpec = productSpec.trimmingCharacters(in: .whitespacesAndNewlines)
                 product.tonePreference = tonePreference
                 product.sellingPoints = sellingPoints
                 product.targetAudience = targetAudience
                 product.category = category
                 product.priceRange = priceRange
                 product.notes = notes
+                product.monitorKeywords = monitorKeywords
+                product.imageDataList = imageDataList
                 try service.updateProduct(product)
                 showToast(message: "产品已更新") {
                     dismiss()
@@ -312,12 +453,15 @@ struct ProductEditView: View {
             } else {
                 try service.addProduct(
                     name: name,
+                    productSpec: productSpec,
                     tone: tonePreference,
                     sellingPoints: sellingPoints,
                     targetAudience: targetAudience,
                     category: category,
                     priceRange: priceRange,
-                    notes: notes
+                    notes: notes,
+                    monitorKeywords: monitorKeywords,
+                    imageDataList: imageDataList
                 )
                 showToast(message: "产品已添加") {
                     dismiss()
@@ -330,6 +474,60 @@ struct ProductEditView: View {
             showToast(message: "保存失败：\(error.localizedDescription)", isError: true)
             isLoading = false
         }
+    }
+
+    // MARK: - Monitor keyword helpers
+
+    private var canAddKeyword: Bool {
+        let trimmed = keywordInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !trimmed.isEmpty
+            && trimmed.count <= maxKeywordLength
+            && monitorKeywords.count < maxKeywordCount
+            && !monitorKeywords.contains(trimmed)
+    }
+
+    private func addKeyword() {
+        let trimmed = keywordInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        guard monitorKeywords.count < maxKeywordCount else {
+            showToast(message: "监控关键词最多 \(maxKeywordCount) 个", isError: true)
+            return
+        }
+        guard !monitorKeywords.contains(trimmed) else {
+            showToast(message: "该关键词已存在", isError: true)
+            keywordInput = ""
+            return
+        }
+        monitorKeywords.append(trimmed)
+        keywordInput = ""
+    }
+
+    // MARK: - Image helpers
+
+    private func loadPickedImages(_ items: [PhotosPickerItem]) async {
+        for item in items {
+            if imageDataList.count >= maxImageCount { break }
+            guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+            let compressed = compressImageData(data)
+            await MainActor.run {
+                if imageDataList.count < maxImageCount {
+                    imageDataList.append(compressed)
+                }
+            }
+        }
+        await MainActor.run { photoPickerItems.removeAll() }
+    }
+
+    private func compressImageData(_ data: Data) -> Data {
+        guard data.count > maxImageBytes else { return data }
+        guard let image = UIImage(data: data) else { return data }
+        var quality: CGFloat = 0.8
+        var result = image.jpegData(compressionQuality: quality) ?? data
+        while result.count > maxImageBytes && quality > 0.2 {
+            quality -= 0.15
+            result = image.jpegData(compressionQuality: quality) ?? result
+        }
+        return result
     }
 
     private func deleteProduct() {
@@ -370,5 +568,75 @@ struct ProductEditView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
         .animation(.spring(response: 0.3), value: toastMessage != nil)
+    }
+}
+
+// MARK: - FlowChips (used for monitor keywords)
+
+private struct FlowChips: View {
+    let items: [String]
+    let onRemove: (String) -> Void
+
+    var body: some View {
+        FlowLayoutChip(spacing: 8) {
+            ForEach(items, id: \.self) { item in
+                HStack(spacing: 6) {
+                    Text(item)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(RPColor.brand)
+                    Button {
+                        onRemove(item)
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(RPColor.brand.opacity(0.7))
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(RPColor.brandTintBg)
+                .clipShape(Capsule())
+            }
+        }
+    }
+}
+
+private struct FlowLayoutChip: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var rowWidth: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        for sub in subviews {
+            let size = sub.sizeThatFits(.unspecified)
+            if rowWidth + size.width > width && rowWidth > 0 {
+                totalHeight += rowHeight + spacing
+                rowWidth = 0
+                rowHeight = 0
+            }
+            rowWidth += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        totalHeight += rowHeight
+        return CGSize(width: width.isFinite ? width : rowWidth, height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x: CGFloat = bounds.minX
+        var y: CGFloat = bounds.minY
+        var rowHeight: CGFloat = 0
+        for sub in subviews {
+            let size = sub.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX && x > bounds.minX {
+                y += rowHeight + spacing
+                x = bounds.minX
+                rowHeight = 0
+            }
+            sub.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
     }
 }

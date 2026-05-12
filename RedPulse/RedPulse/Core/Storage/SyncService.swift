@@ -54,11 +54,7 @@ private enum SyncEndpoint: Endpoint {
     case draft(id: String)
     case alerts
 
-    var baseURL: URL {
-        URL(string: "https://api.redpulse.app")!
-    }
-
-    var path: String {
+    nonisolated var path: String {
         switch self {
         case .products:
             return "/api/v1/products/sync"
@@ -69,7 +65,7 @@ private enum SyncEndpoint: Endpoint {
         }
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         switch self {
         case .products:
             return .POST

@@ -43,10 +43,10 @@ struct MainTabView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("DeepLinkNotification"))) { notification in
             if let url = notification.object as? URL {
-                deepLinkHandler.handleDeepLink(url)
+                _ = deepLinkHandler.handleDeepLink(url)
             }
         }
-        .onChange(of: deepLinkHandler.pendingAction) { action in
+        .onChange(of: deepLinkHandler.pendingAction) { _, action in
             guard let action = action else { return }
             switch action {
             case .product:   selectedTab = 0

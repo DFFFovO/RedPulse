@@ -3,11 +3,11 @@ import Security
 
 public enum KeychainManager {
 
-    private static let service = "com.redpulse.keychain"
-    private static let accessTokenKey = "com.redpulse.accessToken"
-    private static let refreshTokenKey = "com.redpulse.refreshToken"
+    private nonisolated static let service = "com.redpulse.keychain"
+    private nonisolated static let accessTokenKey = "com.redpulse.accessToken"
+    private nonisolated static let refreshTokenKey = "com.redpulse.refreshToken"
 
-    public static func save(key: String, data: Data) -> Bool {
+    public nonisolated static func save(key: String, data: Data) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -20,7 +20,7 @@ public enum KeychainManager {
         return status == errSecSuccess
     }
 
-    public static func load(key: String) -> Data? {
+    public nonisolated static func load(key: String) -> Data? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -35,7 +35,7 @@ public enum KeychainManager {
         return result as? Data
     }
 
-    public static func delete(key: String) -> Bool {
+    public nonisolated static func delete(key: String) -> Bool {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -45,7 +45,7 @@ public enum KeychainManager {
         return status == errSecSuccess
     }
 
-    public static func clear() {
+    public nonisolated static func clear() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service
@@ -53,74 +53,74 @@ public enum KeychainManager {
         SecItemDelete(query as CFDictionary)
     }
 
-    public static func saveAccessToken(_ token: String) -> Bool {
+    public nonisolated static func saveAccessToken(_ token: String) -> Bool {
         guard let data = token.data(using: .utf8) else { return false }
         return save(key: accessTokenKey, data: data)
     }
 
-    public static func saveRefreshToken(_ token: String) -> Bool {
+    public nonisolated static func saveRefreshToken(_ token: String) -> Bool {
         guard let data = token.data(using: .utf8) else { return false }
         return save(key: refreshTokenKey, data: data)
     }
 
-    public static func loadAccessToken() -> String? {
+    public nonisolated static func loadAccessToken() -> String? {
         guard let data = load(key: accessTokenKey) else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
-    public static func loadRefreshToken() -> String? {
+    public nonisolated static func loadRefreshToken() -> String? {
         guard let data = load(key: refreshTokenKey) else { return nil }
         return String(data: data, encoding: .utf8)
     }
 
-    public static func deleteAccessToken() -> Bool {
+    public nonisolated static func deleteAccessToken() -> Bool {
         return delete(key: accessTokenKey)
     }
 
-    public static func deleteRefreshToken() -> Bool {
+    public nonisolated static func deleteRefreshToken() -> Bool {
         return delete(key: refreshTokenKey)
     }
 
-    private static let userInfoKey = "com.redpulse.userInfo"
+    private nonisolated static let userInfoKey = "com.redpulse.userInfo"
 
-    public static func saveUserInfo(_ userInfo: UserInfo) -> Bool {
+    public nonisolated static func saveUserInfo(_ userInfo: UserInfo) -> Bool {
         guard let data = try? JSONEncoder().encode(userInfo) else { return false }
         return save(key: userInfoKey, data: data)
     }
 
-    public static func loadUserInfo() -> UserInfo? {
+    public nonisolated static func loadUserInfo() -> UserInfo? {
         guard let data = load(key: userInfoKey) else { return nil }
         return try? JSONDecoder().decode(UserInfo.self, from: data)
     }
 
-    public static func deleteUserInfo() -> Bool {
+    public nonisolated static func deleteUserInfo() -> Bool {
         return delete(key: userInfoKey)
     }
 
-    private static let appLockKey = "com.redpulse.appLock"
+    private nonisolated static let appLockKey = "com.redpulse.appLock"
 
-    public static func saveAppLockEnabled(_ enabled: Bool) -> Bool {
+    public nonisolated static func saveAppLockEnabled(_ enabled: Bool) -> Bool {
         let data = Data([enabled ? 1 : 0])
         return save(key: appLockKey, data: data)
     }
 
-    public static func loadAppLockEnabled() -> Bool {
+    public nonisolated static func loadAppLockEnabled() -> Bool {
         guard let data = load(key: appLockKey) else { return false }
         return data.first == 1
     }
 
-    public static func deleteAppLock() -> Bool {
+    public nonisolated static func deleteAppLock() -> Bool {
         return delete(key: appLockKey)
     }
 
-    private static let pushTokenKey = "com.redpulse.pushToken"
+    private nonisolated static let pushTokenKey = "com.redpulse.pushToken"
 
-    public static func savePushToken(_ token: String) {
+    public nonisolated static func savePushToken(_ token: String) {
         guard let data = token.data(using: .utf8) else { return }
         _ = save(key: pushTokenKey, data: data)
     }
 
-    public static func loadPushToken() -> String? {
+    public nonisolated static func loadPushToken() -> String? {
         guard let data = load(key: pushTokenKey) else { return nil }
         return String(data: data, encoding: .utf8)
     }

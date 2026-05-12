@@ -1,17 +1,41 @@
 import Foundation
 import Combine
 
-public struct UserInfo: Codable, Equatable {
+public struct UserInfo: Equatable, Sendable {
     public let id: String
     public let phone: String
     public let nickname: String?
     public let avatarURL: String?
 
-    public init(id: String, phone: String, nickname: String?, avatarURL: String?) {
+    public nonisolated init(id: String, phone: String, nickname: String?, avatarURL: String?) {
         self.id = id
         self.phone = phone
         self.nickname = nickname
         self.avatarURL = avatarURL
+    }
+}
+
+extension UserInfo: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case id, phone, nickname, avatarURL
+    }
+
+    public nonisolated init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(String.self, forKey: .id),
+            phone: try c.decode(String.self, forKey: .phone),
+            nickname: try c.decodeIfPresent(String.self, forKey: .nickname),
+            avatarURL: try c.decodeIfPresent(String.self, forKey: .avatarURL)
+        )
+    }
+
+    public nonisolated func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(phone, forKey: .phone)
+        try c.encodeIfPresent(nickname, forKey: .nickname)
+        try c.encodeIfPresent(avatarURL, forKey: .avatarURL)
     }
 }
 
@@ -50,7 +74,7 @@ public final class AuthService: ObservableObject, TokenProvider {
     @Published public var user: UserInfo?
 
     private init() {
-        if let token = KeychainManager.loadAccessToken() {
+        if KeychainManager.loadAccessToken() != nil {
             isAuthenticated = true
             user = KeychainManager.loadUserInfo()
         } else {
@@ -202,9 +226,9 @@ public final class AuthService: ObservableObject, TokenProvider {
     }
 
     public func logout() {
-        KeychainManager.deleteAccessToken()
-        KeychainManager.deleteRefreshToken()
-        KeychainManager.deleteUserInfo()
+        _ = KeychainManager.deleteAccessToken()
+        _ = KeychainManager.deleteRefreshToken()
+        _ = KeychainManager.deleteUserInfo()
         user = nil
         isAuthenticated = false
     }
@@ -253,8 +277,8 @@ public final class AuthService: ObservableObject, TokenProvider {
 
         do {
             let _: EmptyResponse = try await APIClient.shared.request(endpoint, type: EmptyResponse.self, body: body)
-            KeychainManager.deleteAccessToken()
-            KeychainManager.deleteRefreshToken()
+            _ = KeychainManager.deleteAccessToken()
+            _ = KeychainManager.deleteRefreshToken()
             user = nil
             isAuthenticated = false
         } catch let error as AuthError {
@@ -275,7 +299,7 @@ public final class AuthService: ObservableObject, TokenProvider {
         }
     }
 
-    public func getToken() -> String? {
+    public nonisolated func getToken() -> String? {
         return KeychainManager.loadAccessToken()
     }
 }
@@ -286,7 +310,7 @@ private enum AuthEndpoint: Endpoint {
     case refresh
     case deleteAccount
 
-    var path: String {
+    nonisolated var path: String {
         switch self {
         case .login:
             return "/auth/login"
@@ -299,7 +323,7 @@ private enum AuthEndpoint: Endpoint {
         }
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         switch self {
         case .login, .register, .refresh, .deleteAccount:
             return .POST
