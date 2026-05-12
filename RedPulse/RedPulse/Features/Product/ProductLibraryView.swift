@@ -1,0 +1,329 @@
+import SwiftUI
+import SwiftData
+
+struct ProductLibraryView: View {
+    @Environment(\.modelContext) private var modelContext
+
+    @Query(sort: \ProductModel.createdAt, order: .reverse)
+    private var products: [ProductModel]
+
+    @Query(sort: \DraftModel.createdAt, order: .reverse)
+    private var allDrafts: [DraftModel]
+
+    @StateObject private var service = ProductService()
+
+    @State private var searchText = ""
+    @State private var showEditSheet = false
+    @State private var editingProduct: ProductModel?
+    @State private var previewProduct: ProductModel?
+    @State private var showPreview = false
+
+    private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+
+    var body: some View {
+        ZStack {
+            RPColor.background.ignoresSafeArea()
+
+            VStack(spacing: 0) {
+                statsBar
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 16)
+
+                if filteredProducts.isEmpty {
+                    emptyState
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(filteredProducts) { product in
+                                ProductCardView(
+                                    product: product,
+                                    draftCount: draftsCount(for: product.id)
+                                )
+                                .contentShape(Rectangle())
+                                .onTapGesture {
+                                    editingProduct = product
+                                    showEditSheet = true
+                                }
+                                .onLongPressGesture(minimumDuration: 0.5) {
+                                    previewProduct = product
+                                    showPreview = true
+                                }
+                            }
+                        }
+                        .padding(16)
+                    }
+                    .refreshable {
+                        service.fetchProducts()
+                    }
+                }
+            }
+        }
+        .searchable(text: $searchText, placement: .navigationBarDrawer, prompt: "搜索产品名称")
+        .navigationTitle("产品库")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                if !products.isEmpty {
+                    Button {
+                        editingProduct = nil
+                        showEditSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showEditSheet) {
+            ProductEditView(
+                service: service,
+                editProduct: editingProduct
+            )
+        }
+        .overlay {
+            if showPreview, let product = previewProduct {
+                previewOverlay(product: product)
+            }
+        }
+        .onAppear {
+            service.configure(with: modelContext)
+            service.fetchProducts()
+        }
+        .onChange(of: products.count) { _ in
+            service.fetchProducts()
+        }
+    }
+
+    private var statsBar: some View {
+        HStack(spacing: 12) {
+            statItem(title: "已建档", value: "\(products.count)", icon: "shippingbox.fill", kind: .brand)
+            statItem(title: "本月生成", value: "\(currentMonthDraftCount)", icon: "sparkles", kind: .blue)
+            statItem(title: "监控词", value: "\(monitoringWordCount)", icon: "exclamationmark.shield.fill", kind: .amber)
+        }
+    }
+
+    private func statItem(title: String, value: String, icon: String, kind: RPBadgeKind) -> some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(kind.bg)
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(kind.fg)
+            }
+            .frame(width: 36, height: 36)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(value)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(RPColor.textPrimary)
+                Text(title)
+                    .font(.system(size: 11))
+                    .foregroundColor(RPColor.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.lg, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.lg, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
+        )
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 20) {
+            Spacer()
+
+            ZStack {
+                Circle()
+                    .fill(RPColor.brandTintBg)
+                    .frame(width: 96, height: 96)
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: 38))
+                    .foregroundColor(RPColor.brand)
+            }
+
+            VStack(spacing: 8) {
+                Text("还没有添加产品")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(RPColor.textPrimary)
+
+                Text("添加第一个产品，开始管理你的\n小红书商品内容")
+                    .font(.system(size: 13))
+                    .foregroundColor(RPColor.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .lineSpacing(4)
+            }
+
+            Button {
+                editingProduct = nil
+                showEditSheet = true
+            } label: {
+                Label("添加第一个产品", systemImage: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+            }
+            .buttonStyle(RPBrandButtonStyle(fullWidth: false, height: 46))
+            .padding(.horizontal, 28)
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func previewOverlay(product: ProductModel) -> some View {
+        ZStack {
+            Color.black.opacity(0.3)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    showPreview = false
+                }
+
+            VStack(spacing: 16) {
+                Text(product.name)
+                    .font(.title2)
+                    .fontWeight(.bold)
+
+                RPBadge(text: product.tonePreference, kind: .pink)
+
+                Divider()
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if !product.sellingPoints.isEmpty {
+                        labelRow(title: "核心卖点", value: product.sellingPoints)
+                    }
+                    if !product.targetAudience.isEmpty {
+                        labelRow(title: "目标人群", value: product.targetAudience)
+                    }
+                    if !product.category.isEmpty {
+                        labelRow(title: "产品品类", value: product.category)
+                    }
+                    if !product.priceRange.isEmpty {
+                        labelRow(title: "价格区间", value: product.priceRange)
+                    }
+                }
+
+                HStack {
+                    Button("关闭") {
+                        showPreview = false
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button("编辑") {
+                        showPreview = false
+                        editingProduct = product
+                        showEditSheet = true
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(RPColor.brand)
+                }
+                .padding(.top, 8)
+            }
+            .padding(24)
+            .background(
+                RoundedRectangle(cornerRadius: 20)
+                    .fill(.regularMaterial)
+            )
+            .padding(.horizontal, 40)
+            .shadow(radius: 20)
+            .transition(.scale.combined(with: .opacity))
+        }
+    }
+
+    private func labelRow(title: String, value: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(title)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .frame(width: 60, alignment: .leading)
+            Text(value)
+                .font(.subheadline)
+                .foregroundColor(.primary)
+            Spacer()
+        }
+    }
+
+    private var filteredProducts: [ProductModel] {
+        if searchText.isEmpty {
+            return products
+        }
+        return products.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
+
+    private var currentMonthDraftCount: Int {
+        let calendar = Calendar.current
+        let now = Date()
+        let startOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: now)) ?? now
+        return allDrafts.filter { $0.createdAt >= startOfMonth }.count
+    }
+
+    private var monitoringWordCount: Int {
+        0
+    }
+
+    private func draftsCount(for productId: UUID) -> Int {
+        allDrafts.filter { $0.productId == productId }.count
+    }
+}
+
+struct ProductCardView: View {
+    let product: ProductModel
+    let draftCount: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                Text(product.name)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(RPColor.textPrimary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(RPColor.textTertiary)
+            }
+
+            if !product.tonePreference.isEmpty {
+                RPBadge(text: product.tonePreference, kind: .pink)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 6) {
+                Image(systemName: "doc.text.fill")
+                    .font(.system(size: 11))
+                    .foregroundColor(RPColor.textTertiary)
+                Text("已生成 \(draftCount) 篇")
+                    .font(.system(size: 12))
+                    .foregroundColor(RPColor.textSecondary)
+            }
+        }
+        .padding(16)
+        .frame(height: 150)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
+        )
+        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
+    }
+}
+
+struct TagView: View {
+    let text: String
+    let color: Color
+    var textColor: Color = .primary
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundColor(textColor)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(color)
+            .clipShape(Capsule())
+    }
+}

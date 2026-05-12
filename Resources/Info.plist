@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>RedPulse 需要访问您的相册以选择照片和视频发布笔记。</string>
+    <key>NSFaceIDUsageDescription</key>
+    <string>RedPulse 使用面容 ID 快速解锁应用，保护您的账户安全。</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>remote-notification</string>
+        <string>fetch</string>
+    </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array>
+        <string>com.redpulse.wordbank.update</string>
+    </array>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.redpulse.app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>redpulse</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>

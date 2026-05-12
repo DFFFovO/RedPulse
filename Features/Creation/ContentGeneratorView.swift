@@ -1,0 +1,461 @@
+import SwiftUI
+import SwiftData
+import UIKit
+
+struct ContentGeneratorView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var products: [ProductModel]
+
+    @State private var selectedProduct: ProductModel?
+    @State private var selectedStyle: CreationStyle = .种草文
+    @State private var title: String = ""
+    @State private var body: String = ""
+    @State private var hashtags: [String] = []
+    @State private var isLoading: Bool = false
+    @State private var loadingText: String = ""
+    @State private var showReplaceAlert: Bool = false
+    @State private var showToast: Bool = false
+    @State private var toastMessage: String = ""
+    @State private var showImageGeneration: Bool = false
+    @State private var generatedContent: GeneratedContent?
+    @State private var showRiskDetection: Bool = false
+
+    var existingDraft: DraftModel?
+
+    private let titleMinLength: Int = 15
+    private let titleMaxLength: Int = 30
+    private let bodyMinLength: Int = 300
+    private let bodyMaxLength: Int = 800
+
+    enum CreationStyle: String, CaseIterable {
+        case 种草文 = "种草文"
+        case 测评文 = "测评文"
+        case 好物分享 = "好物分享"
+    }
+
+    init(existingDraft: DraftModel? = nil) {
+        self.existingDraft = existingDraft
+    }
+
+    var body: some View {
+        Group {
+            if products.isEmpty {
+                emptyStateView
+            } else {
+                mainContent
+            }
+        }
+        .navigationTitle("内容创作")
+        .sheet(isPresented: $showRiskDetection) {
+            RiskDetectionView(
+                title: title,
+                contentBody: body,
+                hashtags: hashtags
+            )
+        }
+        .sheet(isPresented: $showImageGeneration) {
+            ImageGenerationView(
+                productName: selectedProduct?.name ?? "",
+                style: imageStyleForCurrent,
+                generatedTitle: title,
+                generatedBody: body
+            )
+        }
+        .overlay(alignment: .bottom) {
+            if showToast {
+                toastView
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.bottom, 40)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: showToast)
+        .onAppear {
+            loadExistingDraft()
+        }
+    }
+
+    private func loadExistingDraft() {
+        guard let draft = existingDraft else { return }
+        title = draft.title
+        body = draft.body
+        hashtags = draft.hashtags ?? []
+        generatedContent = GeneratedContent(
+            title: draft.title,
+            body: draft.body,
+            hashtags: draft.hashtags ?? []
+        )
+    }
+
+    private var emptyStateView: some View {
+        VStack(spacing: 20) {
+            Spacer()
+
+            Image(systemName: "shippingbox")
+                .font(.system(size: 60))
+                .foregroundColor(.orange.opacity(0.6))
+
+            Text("请先在产品库中添加产品")
+                .font(.headline)
+                .foregroundColor(.secondary)
+
+            Text("添加产品后即可一键生成种草文案")
+                .font(.subheadline)
+                .foregroundColor(.secondary.opacity(0.7))
+
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var mainContent: some View {
+        ScrollView {
+            VStack(spacing: 20) {
+                productPickerSection
+                styleSelectorSection
+                generateButtonSection
+
+                if generatedContent != nil {
+                    titleSection
+                    bodySection
+                    hashtagSection
+                    actionBarSection
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var productPickerSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("选择产品")
+                .font(.headline)
+                .foregroundColor(.primary)
+
+            Picker("选择产品", selection: $selectedProduct) {
+                Text("请选择产品").tag(nil as ProductModel?)
+                ForEach(products) { product in
+                    HStack {
+                        Text(product.name)
+                        if !product.category.isEmpty {
+                            Text(product.category)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                    }
+                    .tag(product as ProductModel?)
+                }
+            }
+            .pickerStyle(.menu)
+            .tint(.orange)
+            .onChange(of: selectedProduct) { _, _ in
+                clearGeneratedContent()
+            }
+        }
+    }
+
+    private var styleSelectorSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("文案风格")
+                .font(.headline)
+                .foregroundColor(.primary)
+
+            Picker("文案风格", selection: $selectedStyle) {
+                ForEach(CreationStyle.allCases, id: \.self) { style in
+                    Text(style.rawValue).tag(style)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var generateButtonSection: some View {
+        Button(action: {
+            generateContent()
+        }) {
+            HStack(spacing: 10) {
+                if isLoading {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    Text(loadingText)
+                        .font(.system(size: 15, weight: .medium))
+                } else {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 16))
+                    Text("一键生成")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+            }
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isLoading || selectedProduct == nil ? Color.gray.opacity(0.4) : Color.orange)
+            )
+        }
+        .disabled(isLoading || selectedProduct == nil)
+        .padding(.top, 4)
+    }
+
+    private var titleSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("标题")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+                Text("#当前\(title.count)/\(titleMaxLength)字")
+                    .font(.caption)
+                    .foregroundColor(title.count < titleMinLength || title.count > titleMaxLength ? .red : .secondary)
+            }
+
+            TextField("输入标题（建议\(titleMinLength)-\(titleMaxLength)字）", text: $title)
+                .textFieldStyle(.roundedBorder)
+                .font(.system(size: 16))
+                .onChange(of: title) { _, newValue in
+                    if newValue.count > titleMaxLength {
+                        title = String(newValue.prefix(titleMaxLength))
+                    }
+                }
+
+            if title.count < titleMinLength && !title.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.caption2)
+                    Text("标题建议至少\(titleMinLength)个字")
+                        .font(.caption2)
+                }
+                .foregroundColor(.orange)
+            }
+        }
+    }
+
+    private var bodySection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("正文")
+                    .font(.headline)
+                    .foregroundColor(.primary)
+                Spacer()
+                Text("当前\(body.count)字")
+                    .font(.caption)
+                    .foregroundColor(body.count < bodyMinLength || body.count > bodyMaxLength ? .red : .secondary)
+            }
+
+            TextEditor(text: $body)
+                .frame(minHeight: 200, maxHeight: 400)
+                .padding(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                )
+                .font(.system(size: 15))
+                .onChange(of: body) { _, newValue in
+                    if newValue.count > bodyMaxLength {
+                        body = String(newValue.prefix(bodyMaxLength))
+                    }
+                }
+
+            if body.count < bodyMinLength && !body.isEmpty {
+                HStack(spacing: 4) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.caption2)
+                    Text("正文建议至少\(bodyMinLength)个字")
+                        .font(.caption2)
+                }
+                .foregroundColor(.orange)
+            }
+        }
+    }
+
+    private var hashtagSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("推荐标签")
+                .font(.headline)
+                .foregroundColor(.primary)
+
+            if hashtags.isEmpty {
+                Text("生成文案后将自动推荐标签")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 80))], spacing: 8) {
+                    ForEach(hashtags, id: \.self) { tag in
+                        Text("#\(tag)")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.orange)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Color.orange.opacity(0.1))
+                            .cornerRadius(14)
+                    }
+                }
+            }
+        }
+    }
+
+    private var actionBarSection: some View {
+        VStack(spacing: 12) {
+            Divider()
+                .padding(.vertical, 4)
+
+            HStack(spacing: 16) {
+                ActionButton(title: "换一批", icon: "arrow.triangle.2.circlepath", color: .blue) {
+                    showReplaceAlert = true
+                }
+                .alert("确认换一批", isPresented: $showReplaceAlert) {
+                    Button("取消", role: .cancel) {}
+                    Button("确认") {
+                        generateContent()
+                    }
+                } message: {
+                    Text("重新生成将覆盖当前已编辑的内容，确认继续？")
+                }
+
+                ActionButton(title: "复制全部文案", icon: "doc.on.doc", color: .green) {
+                    copyAllContent()
+                }
+
+                ActionButton(title: "生成配图", icon: "photo.on.rectangle.angled", color: .purple) {
+                    showImageGeneration = true
+                }
+            }
+        }
+    }
+
+    private var toastView: some View {
+        Text(toastMessage)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundColor(.white)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(Capsule().fill(Color.black.opacity(0.8)))
+    }
+
+    private var imageStyleForCurrent: String {
+        switch selectedStyle {
+        case .种草文: return "清新自然"
+        case .测评文: return "质感高级"
+        case .好物分享: return "卡通可爱"
+        }
+    }
+
+    private func generateContent() {
+        guard let product = selectedProduct else { return }
+
+        isLoading = true
+        loadingText = "正在为你创作中，大约需要5-10秒..."
+        clearGeneratedContent()
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            loadingText = "正在分析产品卖点..."
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            loadingText = "正在组织文案结构..."
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
+            loadingText = "正在优化表达方式..."
+        }
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
+            let result = GeneratedContent(
+                title: "\(product.name)真的太值得入手了！\(product.category)好物推荐（演示文案）",
+                body: """
+                [演示文案] 最近入手了\(product.name)，用了一段时间真的被惊艳到了！分享给各位小伙伴们～
+
+                首先说一下我的肤质/情况，我是混合偏干，\(product.targetAudience)的姐妹可以参考一下。
+
+                \(product.sellingPoints)
+
+                价格方面：\(product.priceRange.isEmpty ? "性价比超高" : product.priceRange)，真的是物超所值！
+
+                总结：\(product.name)整体表现非常出色，推荐给有需要的朋友们！如果你也在犹豫，不妨试试看，相信不会让你失望的～
+                """,
+                hashtags: [product.name, product.category, "好物推荐", "真实体验", "值得入手"].filter { !$0.isEmpty }
+            )
+
+            title = result.title
+            body = result.body
+            hashtags = result.hashtags
+            generatedContent = result
+
+            isLoading = false
+
+            let generator = UIImpactFeedbackGenerator(style: .medium)
+            generator.impactOccurred()
+
+            showRiskDetection = true
+
+            showToastMessage("文案生成完成！")
+        }
+    }
+
+    private func clearGeneratedContent() {
+        title = ""
+        body = ""
+        hashtags = []
+        generatedContent = nil
+        showRiskDetection = false
+    }
+
+    private func copyAllContent() {
+        let fullText = """
+        标题：\(title)
+
+        \(body)
+
+        \(hashtags.map { "#\($0)" }.joined(separator: " "))
+        """
+
+        UIPasteboard.general.string = fullText
+        showToastMessage("全部文案已复制到剪贴板")
+    }
+
+    private func showToastMessage(_ message: String) {
+        toastMessage = message
+        showToast = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+            showToast = false
+        }
+    }
+}
+
+struct ActionButton: View {
+    let title: String
+    let icon: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 14))
+                Text(title)
+                    .font(.system(size: 14, weight: .medium))
+            }
+            .foregroundColor(color)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(color.opacity(0.1))
+            .cornerRadius(10)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+struct GeneratedContent {
+    let title: String
+    let body: String
+    let hashtags: [String]
+}
+
+#Preview {
+    NavigationStack {
+        ContentGeneratorView()
+    }
+}

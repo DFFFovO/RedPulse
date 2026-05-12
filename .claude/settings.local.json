@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(openssl s_client -connect api.redpulse.app:443 -servername api.redpulse.app -brief)",
+      "Bash(dig +short api.redpulse.app A)",
+      "Bash(dig +short api.redpulse.app AAAA)",
+      "Bash(dig +short api.redpulse.app CNAME)",
+      "Bash(xcodebuild -project RedPulse.xcodeproj -scheme RedPulse -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO)",
+      "Read(//Users/mac/Desktop/营销风控/完整文档/**)",
+      "Bash(xargs ls -la)",
+      "Bash(awk '{print $9, $5}')"
+    ]
+  }
+}
