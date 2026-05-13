@@ -1,7 +1,28 @@
+//
+//  AppDelegate.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  UIKit 应用代理。
+//  负责处理远程推送通知注册、前台通知展示、
+//  以及后台任务（BGAppRefreshTask）调度，用于定时更新违禁词库。
+//
+
 import UIKit
 import UserNotifications
 import BackgroundTasks
 
+// MARK: - AppDelegate
+
+/// UIKit 应用代理，桥接 SwiftUI 生命周期中不支持的 UIKit 回调。
+///
+/// 核心职责：
+/// - **推送通知**：注册 APNs、处理 `deviceToken`、前台展示通知
+/// - **后台任务**：注册 `BGAppRefreshTask`（标识符 `com.redpulse.wordbank-refresh`），
+///   在后台定期触发违禁词库更新
+/// - **通知响应**：处理用户点击通知后的跳转逻辑，通过 `DeepLinkNotification` 传递深链接
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
 
     func application(

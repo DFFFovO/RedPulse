@@ -1,7 +1,30 @@
+//
+//  ContentGeneratorView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  AI 内容创作视图。
+//  提供产品选择、文案风格切换、一键 AI 生成文案、
+//  标题/正文/标签编辑、复制、配图生成和违禁词检测的完整创作工作流。
+//
+
 import SwiftUI
 import SwiftData
 import UIKit
 
+// MARK: - ContentGeneratorView
+
+/// AI 内容创作主视图，应用的核心功能页面。
+///
+/// 提供完整的小红书种草文案创作工作流：
+/// 1. 从产品库选择目标产品
+/// 2. 选择文案风格（种草文/测评文/好物分享）
+/// 3. 一键调用 AI 生成标题、正文和推荐标签
+/// 4. 支持在线编辑，带字数校验（标题 15-30 字，正文 300-800 字）
+/// 5. 生成完成后自动触发违禁词检测
+/// 6. 支持复制全文、一键配图生成
 struct ContentGeneratorView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var products: [ProductModel]
@@ -9,7 +32,7 @@ struct ContentGeneratorView: View {
     @State private var selectedProduct: ProductModel?
     @State private var selectedStyle: CreationStyle = .种草文
     @State private var title: String = ""
-    @State private var body: String = ""
+    @State private var bodyText: String = ""
     @State private var hashtags: [String] = []
     @State private var isLoading: Bool = false
     @State private var loadingText: String = ""
@@ -38,7 +61,8 @@ struct ContentGeneratorView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
+            RPColor.background.ignoresSafeArea()
             if products.isEmpty {
                 emptyStateView
             } else {
@@ -49,7 +73,7 @@ struct ContentGeneratorView: View {
         .sheet(isPresented: $showRiskDetection) {
             RiskDetectionView(
                 title: title,
-                contentBody: body,
+                contentBody: bodyText,
                 hashtags: hashtags
             )
         }
@@ -58,7 +82,7 @@ struct ContentGeneratorView: View {
                 productName: selectedProduct?.name ?? "",
                 style: imageStyleForCurrent,
                 generatedTitle: title,
-                generatedBody: body
+                generatedBody: bodyText
             )
         }
         .overlay(alignment: .bottom) {
@@ -77,7 +101,7 @@ struct ContentGeneratorView: View {
     private func loadExistingDraft() {
         guard let draft = existingDraft else { return }
         title = draft.title
-        body = draft.body
+        bodyText = draft.body
         hashtags = draft.hashtags ?? []
         generatedContent = GeneratedContent(
             title: draft.title,
@@ -90,17 +114,24 @@ struct ContentGeneratorView: View {
         VStack(spacing: 20) {
             Spacer()
 
-            Image(systemName: "shippingbox")
-                .font(.system(size: 60))
-                .foregroundColor(.orange.opacity(0.6))
+            ZStack {
+                Circle()
+                    .fill(RPColor.brandTintBg)
+                    .frame(width: 96, height: 96)
+                Image(systemName: "shippingbox.fill")
+                    .font(.system(size: 38))
+                    .foregroundColor(RPColor.brand)
+            }
 
-            Text("请先在产品库中添加产品")
-                .font(.headline)
-                .foregroundColor(.secondary)
+            VStack(spacing: 8) {
+                Text("请先在产品库中添加产品")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(RPColor.textPrimary)
 
-            Text("添加产品后即可一键生成种草文案")
-                .font(.subheadline)
-                .foregroundColor(.secondary.opacity(0.7))
+                Text("添加产品后即可一键生成种草文案")
+                    .font(.system(size: 13))
+                    .foregroundColor(RPColor.textSecondary)
+            }
 
             Spacer()
         }
@@ -148,7 +179,7 @@ struct ContentGeneratorView: View {
                 }
             }
             .pickerStyle(.menu)
-            .tint(.orange)
+            .tint(RPColor.brand)
             .onChange(of: selectedProduct) { _, _ in
                 clearGeneratedContent()
             }
@@ -171,30 +202,18 @@ struct ContentGeneratorView: View {
     }
 
     private var generateButtonSection: some View {
-        Button(action: {
-            generateContent()
-        }) {
+        Button(action: { generateContent() }) {
             HStack(spacing: 10) {
                 if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    ProgressView().tint(.white)
                     Text(loadingText)
-                        .font(.system(size: 15, weight: .medium))
                 } else {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 16))
                     Text("一键生成")
-                        .font(.system(size: 16, weight: .semibold))
                 }
             }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isLoading || selectedProduct == nil ? Color.gray.opacity(0.4) : Color.orange)
-            )
         }
+        .buttonStyle(RPBrandButtonStyle(enabled: !(isLoading || selectedProduct == nil)))
         .disabled(isLoading || selectedProduct == nil)
         .padding(.top, 4)
     }
@@ -208,7 +227,7 @@ struct ContentGeneratorView: View {
                 Spacer()
                 Text("#当前\(title.count)/\(titleMaxLength)字")
                     .font(.caption)
-                    .foregroundColor(title.count < titleMinLength || title.count > titleMaxLength ? .red : .secondary)
+                    .foregroundColor(title.count < titleMinLength || title.count > titleMaxLength ? RPColor.danger : .secondary)
             }
 
             TextField("输入标题（建议\(titleMinLength)-\(titleMaxLength)字）", text: $title)
@@ -227,7 +246,7 @@ struct ContentGeneratorView: View {
                     Text("标题建议至少\(titleMinLength)个字")
                         .font(.caption2)
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
             }
         }
     }
@@ -239,33 +258,36 @@ struct ContentGeneratorView: View {
                     .font(.headline)
                     .foregroundColor(.primary)
                 Spacer()
-                Text("当前\(body.count)字")
+                Text("当前\(bodyText.count)字")
                     .font(.caption)
-                    .foregroundColor(body.count < bodyMinLength || body.count > bodyMaxLength ? .red : .secondary)
+                    .foregroundColor(bodyText.count < bodyMinLength || bodyText.count > bodyMaxLength ? RPColor.danger : .secondary)
             }
 
-            TextEditor(text: $body)
+            TextEditor(text: $bodyText)
                 .frame(minHeight: 200, maxHeight: 400)
                 .padding(8)
+                .scrollContentBackground(.hidden)
+                .background(RPColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color.gray.opacity(0.3), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                        .stroke(RPColor.borderStrong, lineWidth: 1)
                 )
                 .font(.system(size: 15))
-                .onChange(of: body) { _, newValue in
+                .onChange(of: bodyText) { _, newValue in
                     if newValue.count > bodyMaxLength {
-                        body = String(newValue.prefix(bodyMaxLength))
+                        bodyText = String(newValue.prefix(bodyMaxLength))
                     }
                 }
 
-            if body.count < bodyMinLength && !body.isEmpty {
+            if bodyText.count < bodyMinLength && !bodyText.isEmpty {
                 HStack(spacing: 4) {
                     Image(systemName: "info.circle.fill")
                         .font(.caption2)
                     Text("正文建议至少\(bodyMinLength)个字")
                         .font(.caption2)
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
             }
         }
     }
@@ -285,10 +307,10 @@ struct ContentGeneratorView: View {
                     ForEach(hashtags, id: \.self) { tag in
                         Text("#\(tag)")
                             .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(.orange)
+                            .foregroundColor(RPColor.brand)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Color.orange.opacity(0.1))
+                            .background(RPColor.brand.opacity(0.1))
                             .cornerRadius(14)
                     }
                 }
@@ -302,7 +324,7 @@ struct ContentGeneratorView: View {
                 .padding(.vertical, 4)
 
             HStack(spacing: 16) {
-                ActionButton(title: "换一批", icon: "arrow.triangle.2.circlepath", color: .blue) {
+                ActionButton(title: "换一批", icon: "arrow.triangle.2.circlepath", color: RPColor.info) {
                     showReplaceAlert = true
                 }
                 .alert("确认换一批", isPresented: $showReplaceAlert) {
@@ -314,11 +336,11 @@ struct ContentGeneratorView: View {
                     Text("重新生成将覆盖当前已编辑的内容，确认继续？")
                 }
 
-                ActionButton(title: "复制全部文案", icon: "doc.on.doc", color: .green) {
+                ActionButton(title: "复制全部文案", icon: "doc.on.doc", color: RPColor.success) {
                     copyAllContent()
                 }
 
-                ActionButton(title: "生成配图", icon: "photo.on.rectangle.angled", color: .purple) {
+                ActionButton(title: "生成配图", icon: "photo.on.rectangle.angled", color: RPColor.brand) {
                     showImageGeneration = true
                 }
             }
@@ -379,7 +401,7 @@ struct ContentGeneratorView: View {
             )
 
             title = result.title
-            body = result.body
+            bodyText = result.body
             hashtags = result.hashtags
             generatedContent = result
 
@@ -396,7 +418,7 @@ struct ContentGeneratorView: View {
 
     private func clearGeneratedContent() {
         title = ""
-        body = ""
+        bodyText = ""
         hashtags = []
         generatedContent = nil
         showRiskDetection = false
@@ -406,7 +428,7 @@ struct ContentGeneratorView: View {
         let fullText = """
         标题：\(title)
 
-        \(body)
+        \(bodyText)
 
         \(hashtags.map { "#\($0)" }.joined(separator: " "))
         """
@@ -434,15 +456,19 @@ struct ActionButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 14))
+                    .font(.system(size: 13))
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
             }
             .foregroundColor(color)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background(color.opacity(0.1))
-            .cornerRadius(10)
+            .clipShape(RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                    .stroke(color.opacity(0.18), lineWidth: 1)
+            )
         }
         .buttonStyle(.plain)
     }

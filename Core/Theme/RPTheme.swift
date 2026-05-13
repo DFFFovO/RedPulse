@@ -1,5 +1,23 @@
+//
+//  RPTheme.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  RedPulse 设计系统（Design System）。
+//  统一定义品牌色彩、圆角、间距、阴影等设计 Token，
+//  以及卡片、输入框、按钮、徽章等可复用 UI 组件和 ViewModifier。
+//
+
 import SwiftUI
 
+// MARK: - RPColor
+
+/// RedPulse 品牌色彩系统。
+///
+/// 包含品牌主色、背景色、边框色、文字色、语义色（成功/警告/危险/信息）
+/// 以及各种徽章配色方案。所有颜色均使用 `Color(hex:)` 扩展初始化。
 enum RPColor {
     static let brand           = Color(hex: 0xFF2442)
     static let brandLight      = Color(hex: 0xFF6B6B)

@@ -1,5 +1,28 @@
+//
+//  WordBankUpdateManager.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  违禁词库更新管理器。
+//  定时从服务端拉取最新违禁词库数据，持久化到本地缓存目录，
+//  由 AppDelegate 的 BGAppRefreshTask 在后台触发。
+//
+
 import Foundation
 
+// MARK: - WordBankUpdateManager
+
+/// 违禁词库更新管理器（单例）。
+///
+/// 负责管理违禁词库的生命周期：
+/// - **版本检查**：通过 `UserDefaults` 记录上次更新时间，每 24 小时检查一次
+/// - **数据下载**：从 `api.redpulse.app/v1/wordbank` 拉取最新词库 JSON
+/// - **本地持久化**：将词库 JSON 写入 `Caches/wordbank_cache.json`
+///
+/// - Note: 此管理器使用传统的 completion handler 回调模式，
+///   以兼容 `BGAppRefreshTask` 的同步回调要求。
 final class WordBankUpdateManager {
     static let shared = WordBankUpdateManager()
 

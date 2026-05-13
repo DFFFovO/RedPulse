@@ -8,12 +8,29 @@
 
 /* Begin PBXFileReference section */
 		04993C032FB305E100140AAE /* RedPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RedPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		04C50B522FB4272C00B75CCB /* RedPulse.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = RedPulse.xcodeproj; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		04993C112FB305E300140AAE /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				LICENSE,
+				README.md,
+			);
+			target = 04993C022FB305E100140AAE /* RedPulse */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		04993C052FB305E100140AAE /* RedPulse */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = RedPulse;
+			exceptions = (
+				04993C112FB305E300140AAE /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
+			);
+			name = RedPulse;
+			path = .;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -42,6 +59,11 @@
 			children = (
 				04993C032FB305E100140AAE /* RedPulse.app */,
 			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		04C50B532FB4272C00B75CCB /* Products */ = {
+			isa = PBXGroup;
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -97,6 +119,12 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 04993C042FB305E100140AAE /* Products */;
 			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = 04C50B532FB4272C00B75CCB /* Products */;
+					ProjectRef = 04C50B522FB4272C00B75CCB /* RedPulse.xcodeproj */;
+				},
+			);
 			projectRoot = "";
 			targets = (
 				04993C022FB305E100140AAE /* RedPulse */,
@@ -254,6 +282,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -284,6 +313,7 @@
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

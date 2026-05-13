@@ -1,3 +1,15 @@
+//
+//  DTOs.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  数据传输对象（DTO）集合。
+//  定义与后端 API 通信所需的所有请求/响应模型，
+//  涵盖认证、产品、文案生成、风险检测、配图生成、预警和数据看板模块。
+//
+
 import Foundation
 
 // MARK: - Auth

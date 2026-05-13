@@ -1,6 +1,27 @@
+//
+//  AlertDetailView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  预警详情视图。
+//  展示单条预警的完整信息，包括严重度标签、原文内容、
+//  AI 回复建议卡片（三种方案），以及标记已处理/忽略的操作栏。
+//
+
 import SwiftUI
 import SwiftData
 
+// MARK: - AlertDetailView
+
+/// 预警详情视图，展示单条舆情预警的全部信息和处置工具。
+///
+/// 页面结构：
+/// - **头部区域**：严重度徽章、产品名称和时间戳
+/// - **原文区域**：展示用户评论原文，附带来源标签和「查看原笔记」跳转
+/// - **AI 回复建议**：水平滚动的三张回复方案卡片，支持一键复制
+/// - **底部操作栏**：「标记已处理」和「忽略此条」两个操作按钮
 struct AlertDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -12,7 +33,7 @@ struct AlertDetailView: View {
     @State private var isProcessing = false
 
     private var severityColor: Color {
-        alert.severity == "严重" ? .red : .orange
+        alert.severity == "严重" ? RPColor.danger : RPColor.brand
     }
 
     private var severityIcon: String {
@@ -46,6 +67,7 @@ struct AlertDetailView: View {
             }
             .padding(16)
         }
+        .background(RPColor.background)
         .navigationTitle("预警详情")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -53,10 +75,10 @@ struct AlertDetailView: View {
                 if alert.isProcessed {
                     Text("已处理")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.green)
+                        .foregroundColor(RPColor.success)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.green.opacity(0.1))
+                        .background(RPColor.success.opacity(0.1))
                         .clipShape(Capsule())
                 }
             }
@@ -145,18 +167,20 @@ struct AlertDetailView: View {
                     Text("查看原笔记")
                         .font(.system(size: 13, weight: .medium))
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(Color.orange.opacity(0.1))
+                .background(RPColor.brand.opacity(0.1))
                 .cornerRadius(8)
             }
             .buttonStyle(.plain)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.systemGray6))
+        .padding(16)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
         )
     }
 
@@ -165,7 +189,7 @@ struct AlertDetailView: View {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles")
                     .font(.system(size: 14))
-                    .foregroundColor(.orange)
+                    .foregroundColor(RPColor.brand)
                 Text("AI回复建议")
                     .font(.headline)
                     .foregroundColor(.primary)
@@ -213,25 +237,24 @@ struct AlertDetailView: View {
                     Text("一键复制")
                         .font(.system(size: 12, weight: .medium))
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
                 .frame(maxWidth: .infinity)
                 .frame(height: 32)
-                .background(Color.orange.opacity(0.1))
+                .background(RPColor.brand.opacity(0.1))
                 .cornerRadius(8)
             }
             .buttonStyle(.plain)
         }
-        .padding(12)
+        .padding(14)
         .frame(width: 260)
         .frame(maxHeight: 320)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.systemGray6))
-        )
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(Color.orange.opacity(0.2), lineWidth: 1)
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
         )
+        .shadow(color: Color.black.opacity(0.04), radius: 8, x: 0, y: 2)
     }
 
     private var bottomActionBar: some View {
@@ -255,23 +278,21 @@ struct AlertDetailView: View {
                 .frame(height: 44)
                 .background(
                     RoundedRectangle(cornerRadius: 12)
-                        .fill(alert.isProcessed ? Color.gray : Color.green)
+                        .fill(alert.isProcessed ? RPColor.textTertiary : RPColor.success)
                 )
             }
             .disabled(alert.isProcessed || isProcessing)
             .buttonStyle(.plain)
 
-            Button(action: {
-                ignoreAlert()
-            }) {
+            Button(action: { ignoreAlert() }) {
                 Text("忽略此条")
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(RPColor.textSecondary)
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                            .stroke(RPColor.borderStrong, lineWidth: 1)
                     )
             }
             .disabled(isProcessing)

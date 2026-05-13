@@ -1,6 +1,25 @@
+//
+//  ProductService.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  产品数据服务层。
+//  封装 SwiftData 的增删改查操作，提供产品名称校验、
+//  数量上限控制（最多 5 个），以及与视图层解耦的数据访问接口。
+//
+
 import Foundation
+import Combine
 import SwiftData
 
+// MARK: - ValidationError
+
+/// 产品数据校验错误枚举。
+///
+/// 当产品名称为空、超长或重复时抛出对应错误，
+/// 附带本地化的用户友好错误描述。
 enum ValidationError: Error, LocalizedError, Equatable {
     case emptyName
     case nameTooLong(Int)
@@ -38,12 +57,15 @@ final class ProductService: ObservableObject {
 
     func addProduct(
         name: String,
+        productSpec: String = "",
         tone: String,
         sellingPoints: String,
         targetAudience: String,
         category: String,
         priceRange: String,
-        notes: String
+        notes: String,
+        monitorKeywords: [String] = [],
+        imageDataList: [Data] = []
     ) throws {
         guard let context = modelContext else { return }
 
@@ -53,12 +75,15 @@ final class ProductService: ObservableObject {
 
         let product = ProductModel(
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            productSpec: productSpec.trimmingCharacters(in: .whitespacesAndNewlines),
             tonePreference: tone,
             sellingPoints: sellingPoints,
             targetAudience: targetAudience,
             category: category,
             priceRange: priceRange,
-            notes: notes
+            notes: notes,
+            monitorKeywords: monitorKeywords,
+            imageDataList: imageDataList
         )
         context.insert(product)
         try context.save()

@@ -1,17 +1,59 @@
+//
+//  AuthService.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  核心认证服务。
+//  管理用户的完整认证生命周期，包括登录、Token 刷新、
+//  用户信息持久化、登出和账号注销，并实现 TokenProvider 协议供 APIClient 使用。
+//
+
 import Foundation
 import Combine
 
-public struct UserInfo: Codable, Equatable {
+// MARK: - UserInfo
+
+/// 用户基本信息模型，支持 Keychain 持久化。
+///
+/// 存储用户的唯一标识、手机号、昵称和头像 URL，
+/// 通过 `KeychainManager` 进行安全存储和读取。
+public struct UserInfo: Equatable, Sendable {
     public let id: String
     public let phone: String
     public let nickname: String?
     public let avatarURL: String?
 
-    public init(id: String, phone: String, nickname: String?, avatarURL: String?) {
+    public nonisolated init(id: String, phone: String, nickname: String?, avatarURL: String?) {
         self.id = id
         self.phone = phone
         self.nickname = nickname
         self.avatarURL = avatarURL
+    }
+}
+
+extension UserInfo: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case id, phone, nickname, avatarURL
+    }
+
+    public nonisolated init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(String.self, forKey: .id),
+            phone: try c.decode(String.self, forKey: .phone),
+            nickname: try c.decodeIfPresent(String.self, forKey: .nickname),
+            avatarURL: try c.decodeIfPresent(String.self, forKey: .avatarURL)
+        )
+    }
+
+    public nonisolated func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(phone, forKey: .phone)
+        try c.encodeIfPresent(nickname, forKey: .nickname)
+        try c.encodeIfPresent(avatarURL, forKey: .avatarURL)
     }
 }
 
@@ -50,11 +92,28 @@ public final class AuthService: ObservableObject, TokenProvider {
     @Published public var user: UserInfo?
 
     private init() {
-        if let token = KeychainManager.loadAccessToken() {
+        if KeychainManager.loadAccessToken() != nil {
             isAuthenticated = true
             user = KeychainManager.loadUserInfo()
+        } else {
+            #if DEBUG
+            enterTestMode()
+            #endif
         }
     }
+
+    #if DEBUG
+    public func enterTestMode() {
+        let mock = UserInfo(
+            id: "test-user-001",
+            phone: "13800000000",
+            nickname: "测试用户",
+            avatarURL: nil
+        )
+        user = mock
+        isAuthenticated = true
+    }
+    #endif
 
     public func login(phone: String, code: String) async throws {
         guard phone.count == 11, phone.allSatisfy(\.isNumber) else {
@@ -64,6 +123,17 @@ public final class AuthService: ObservableObject, TokenProvider {
             throw AuthError.invalidCode
         }
 
+        #if DEBUG
+        let mock = UserInfo(
+            id: "test-user-001",
+            phone: phone,
+            nickname: "测试用户",
+            avatarURL: nil
+        )
+        user = mock
+        isAuthenticated = true
+        return
+        #else
         let request = LoginRequest(phone: phone, code: code)
         let endpoint = AuthEndpoint.login
 
@@ -106,6 +176,7 @@ public final class AuthService: ObservableObject, TokenProvider {
         } catch {
             throw AuthError.networkError(error)
         }
+        #endif
     }
 
     public func register(phone: String, code: String) async throws {
@@ -116,6 +187,17 @@ public final class AuthService: ObservableObject, TokenProvider {
             throw AuthError.invalidCode
         }
 
+        #if DEBUG
+        let mock = UserInfo(
+            id: "test-user-001",
+            phone: phone,
+            nickname: "测试用户",
+            avatarURL: nil
+        )
+        user = mock
+        isAuthenticated = true
+        return
+        #else
         let request = LoginRequest(phone: phone, code: code)
         let endpoint = AuthEndpoint.register
 
@@ -158,12 +240,13 @@ public final class AuthService: ObservableObject, TokenProvider {
         } catch {
             throw AuthError.networkError(error)
         }
+        #endif
     }
 
     public func logout() {
-        KeychainManager.deleteAccessToken()
-        KeychainManager.deleteRefreshToken()
-        KeychainManager.deleteUserInfo()
+        _ = KeychainManager.deleteAccessToken()
+        _ = KeychainManager.deleteRefreshToken()
+        _ = KeychainManager.deleteUserInfo()
         user = nil
         isAuthenticated = false
     }
@@ -212,8 +295,8 @@ public final class AuthService: ObservableObject, TokenProvider {
 
         do {
             let _: EmptyResponse = try await APIClient.shared.request(endpoint, type: EmptyResponse.self, body: body)
-            KeychainManager.deleteAccessToken()
-            KeychainManager.deleteRefreshToken()
+            _ = KeychainManager.deleteAccessToken()
+            _ = KeychainManager.deleteRefreshToken()
             user = nil
             isAuthenticated = false
         } catch let error as AuthError {
@@ -234,7 +317,7 @@ public final class AuthService: ObservableObject, TokenProvider {
         }
     }
 
-    public func getToken() -> String? {
+    public nonisolated func getToken() -> String? {
         return KeychainManager.loadAccessToken()
     }
 }
@@ -245,7 +328,7 @@ private enum AuthEndpoint: Endpoint {
     case refresh
     case deleteAccount
 
-    var path: String {
+    nonisolated var path: String {
         switch self {
         case .login:
             return "/auth/login"
@@ -258,7 +341,7 @@ private enum AuthEndpoint: Endpoint {
         }
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         switch self {
         case .login, .register, .refresh, .deleteAccount:
             return .POST

@@ -1,6 +1,28 @@
+//
+//  ReportExportView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  报表导出视图。
+//  提供周报和月报两种导出选项，使用 UIGraphicsPDFRenderer
+//  在客户端生成 PDF 数据报表，支持通过系统分享面板导出。
+//
+
 import SwiftUI
 import UniformTypeIdentifiers
 
+// MARK: - ReportExportView
+
+/// 报表导出模态视图，生成 PDF 格式的数据报表。
+///
+/// 支持两种报表类型：
+/// - **周报**：近 7 天的数据汇总分析
+/// - **月报**：近 30 天的完整数据报告
+///
+/// 生成过程带有进度动画，完成后通过 `onExport` 回调传递 PDF `Data`，
+/// 由父视图调用 `UIActivityViewController` 进行分享。
 struct ReportExportView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -12,118 +34,109 @@ struct ReportExportView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 24) {
-                headerSection
+            ZStack {
+                RPColor.background.ignoresSafeArea()
+                VStack(spacing: 24) {
+                    headerSection
+                        .padding(.top, 16)
 
-                if isGenerating {
-                    generatingState
-                } else {
-                    exportOptions
+                    if isGenerating {
+                        generatingState
+                    } else {
+                        exportOptions
+                    }
+
+                    Spacer()
                 }
+                .padding(24)
             }
-            .padding(24)
             .navigationTitle("导出报表")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
-                    Button("取消") {
-                        dismiss()
-                    }
-                    .foregroundColor(.orange)
+                    Button("取消") { dismiss() }
+                        .foregroundColor(RPColor.brand)
                 }
             }
         }
     }
 
     private var headerSection: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "doc.text.fill")
-                .font(.system(size: 40))
-                .foregroundColor(.orange)
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(RPColor.brandTintBg)
+                    .frame(width: 72, height: 72)
+                Image(systemName: "doc.text.fill")
+                    .font(.system(size: 30))
+                    .foregroundColor(RPColor.brand)
+            }
 
             Text("选择报表类型")
-                .font(.title3)
-                .fontWeight(.semibold)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundColor(RPColor.textPrimary)
 
             Text("系统将自动生成数据报表并提供分享")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+                .font(.system(size: 13))
+                .foregroundColor(RPColor.textSecondary)
                 .multilineTextAlignment(.center)
         }
     }
 
     private var exportOptions: some View {
-        VStack(spacing: 16) {
-            Button(action: {
-                generateReport(type: "周报")
-            }) {
-                HStack(spacing: 14) {
-                    Image(systemName: "calendar.badge.clock")
-                        .font(.system(size: 24))
-                        .foregroundColor(.orange)
+        VStack(spacing: 14) {
+            reportOptionRow(
+                title: "生成周报",
+                subtitle: "近 7 天的数据汇总分析",
+                icon: "calendar.badge.clock",
+                color: RPColor.brand
+            ) { generateReport(type: "周报") }
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("生成周报")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.primary)
-                        Text("近7天的数据汇总分析")
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                }
-                .padding(16)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color(.systemGray6))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.orange.opacity(0.2), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-
-            Button(action: {
-                generateReport(type: "月报")
-            }) {
-                HStack(spacing: 14) {
-                    Image(systemName: "calendar")
-                        .font(.system(size: 24))
-                        .foregroundColor(.blue)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("生成月报")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundColor(.primary)
-                        Text("近30天的完整数据报告")
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary)
-                    }
-
-                    Spacer()
-
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                }
-                .padding(16)
-                .background(
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(Color(.systemGray6))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.blue.opacity(0.2), lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
+            reportOptionRow(
+                title: "生成月报",
+                subtitle: "近 30 天的完整数据报告",
+                icon: "calendar",
+                color: RPColor.info
+            ) { generateReport(type: "月报") }
         }
+    }
+
+    private func reportOptionRow(title: String, subtitle: String, icon: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(color.opacity(0.12))
+                    Image(systemName: icon)
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundColor(color)
+                }
+                .frame(width: 44, height: 44)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(RPColor.textPrimary)
+                    Text(subtitle)
+                        .font(.system(size: 12))
+                        .foregroundColor(RPColor.textSecondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(RPColor.textTertiary)
+            }
+            .padding(16)
+            .background(RPColor.surface)
+            .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                    .stroke(RPColor.border, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
     }
 
     private var generatingState: some View {
@@ -143,7 +156,7 @@ struct ReportExportView: View {
             }
 
             ProgressView(value: exportProgress, total: 1.0)
-                .progressViewStyle(LinearProgressViewStyle(tint: .orange))
+                .progressViewStyle(LinearProgressViewStyle(tint: RPColor.brand))
                 .padding(.horizontal, 40)
 
             Text("\(Int(exportProgress * 100))%")
@@ -205,7 +218,7 @@ struct PDFPreviewView: View {
         VStack {
             Image(systemName: "doc.richtext")
                 .font(.system(size: 48))
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
 
             Text("报表已生成")
                 .font(.headline)

@@ -1,8 +1,31 @@
+//
+//  RiskDetectionView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  内容安全检测视图。
+//  对文案标题和正文进行违禁词/敏感词扫描，提供高亮标注、
+//  单词替换建议、一键全部替换等风险处置功能。
+//  内置约 250 条广告法违禁词和 150+ 条敏感词的本地词库。
+//
+
 import SwiftUI
 
+// MARK: - RiskDetectionView
+
+/// 内容安全检测视图，扫描文案中的违禁词和敏感词。
+///
+/// 检测流程：
+/// 1. 拼接标题和正文，过滤 HTML 标签，截断至 1000 字
+/// 2. 调用 `RiskWordDetector`（Actor）进行异步词库匹配
+/// 3. 使用 `AttributedString` 高亮标注问题词汇
+/// 4. 展示问题词列表，支持单个替换、忽略或一键全部替换
+/// 5. 替换后自动重新检测，确保无遗漏
 struct RiskDetectionView: View {
     let title: String
-    let body: String
+    let contentBody: String
     let hashtags: [String]
 
     @State private var detectedWords: [DetectedWord] = []
@@ -30,25 +53,29 @@ struct RiskDetectionView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            safetyStatusBar
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                safetyStatusBar
 
-            if !isDetecting {
-                if !detectedWords.isEmpty {
-                    highlightedContentView
-                    detectedWordsList
-                    bulkActionButtons
+                if !isDetecting {
+                    if !detectedWords.isEmpty {
+                        highlightedContentView
+                        detectedWordsList
+                        bulkActionButtons
+                    } else {
+                        safeStateView
+                    }
+
+                    if !detectedWords.isEmpty {
+                        retryButton
+                    }
                 } else {
-                    safeStateView
+                    detectionLoadingView
                 }
-
-                if !detectedWords.isEmpty {
-                    retryButton
-                }
-            } else {
-                detectionLoadingView
             }
+            .padding(16)
         }
+        .background(RPColor.background)
         .onAppear {
             startDetection()
         }
@@ -97,7 +124,7 @@ struct RiskDetectionView: View {
                     if ignoredCount > 0 {
                         Text("已忽略\(ignoredCount)个")
                             .font(.caption)
-                            .foregroundColor(.gray)
+                            .foregroundColor(RPColor.textTertiary)
                     }
 
                     Spacer()
@@ -105,7 +132,7 @@ struct RiskDetectionView: View {
                     if truncationWarning {
                         Text("内容过长，已截断显示")
                             .font(.caption2)
-                            .foregroundColor(.orange)
+                            .foregroundColor(RPColor.brand)
                     }
                 }
             }
@@ -142,7 +169,7 @@ struct RiskDetectionView: View {
                 }
             }
 
-            if !body.isEmpty {
+            if !contentBody.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("正文")
                         .font(.caption)
@@ -175,12 +202,12 @@ struct RiskDetectionView: View {
                                 Image(systemName: word.type == .forbidden ? "exclamationmark.triangle.fill" : "exclamationmark.circle.fill")
                                     .font(.system(size: 10))
                             }
-                            .foregroundColor(word.type == .forbidden ? .red : .orange)
+                            .foregroundColor(word.type == .forbidden ? RPColor.danger : RPColor.brand)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 5)
                             .background(
                                 RoundedRectangle(cornerRadius: 8)
-                                    .fill(word.type == .forbidden ? Color.red.opacity(0.1) : Color.orange.opacity(0.1))
+                                    .fill(word.type == .forbidden ? RPColor.danger.opacity(0.1) : RPColor.brand.opacity(0.1))
                             )
                         }
                         .buttonStyle(.plain)
@@ -207,7 +234,7 @@ struct RiskDetectionView: View {
                 .frame(height: 40)
                 .background(
                     RoundedRectangle(cornerRadius: 10)
-                        .fill(Color.orange)
+                        .fill(RPColor.brand)
                 )
             }
             .buttonStyle(.plain)
@@ -217,10 +244,10 @@ struct RiskDetectionView: View {
     private var safeStateView: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.shield.fill")
-                .foregroundColor(.green)
+                .foregroundColor(RPColor.success)
             Text("内容安全，未发现违禁或敏感词汇")
                 .font(.subheadline)
-                .foregroundColor(.green)
+                .foregroundColor(RPColor.success)
         }
         .padding(.vertical, 8)
     }
@@ -233,12 +260,12 @@ struct RiskDetectionView: View {
                 Text("重新检测")
                     .font(.system(size: 14))
             }
-            .foregroundColor(.orange)
+            .foregroundColor(RPColor.brand)
             .frame(maxWidth: .infinity)
             .frame(height: 36)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.orange, lineWidth: 1)
+                    .stroke(RPColor.brand, lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -248,10 +275,10 @@ struct RiskDetectionView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 Image(systemName: word.type == .forbidden ? "exclamationmark.triangle.fill" : "exclamationmark.circle.fill")
-                    .foregroundColor(word.type == .forbidden ? .red : .orange)
+                    .foregroundColor(word.type == .forbidden ? RPColor.danger : RPColor.brand)
                 Text(word.type == .forbidden ? "违禁词" : "敏感词")
                     .font(.headline)
-                    .foregroundColor(word.type == .forbidden ? .red : .orange)
+                    .foregroundColor(word.type == .forbidden ? RPColor.danger : RPColor.brand)
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -281,7 +308,7 @@ struct RiskDetectionView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.right.circle.fill")
                             .font(.system(size: 12))
-                            .foregroundColor(.orange)
+                            .foregroundColor(RPColor.brand)
                         Text(suggestion)
                             .font(.subheadline)
                     }
@@ -300,7 +327,7 @@ struct RiskDetectionView: View {
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.orange)
+                                .fill(RPColor.brand)
                         )
                 }
                 .buttonStyle(.plain)
@@ -337,7 +364,7 @@ struct RiskDetectionView: View {
         truncationWarning = false
 
         // 拼接原始内容
-        let rawContent = "\(title)\n\(body)"
+        let rawContent = "\(title)\n\(contentBody)"
 
         // 1. 过滤 HTML 标签
         let cleanedContent = stripHTMLTags(from: rawContent)
@@ -376,7 +403,7 @@ struct RiskDetectionView: View {
 
     private func updateHighlightedText() {
         highlightedTitle = buildHighlighted(from: title)
-        highlightedBody = buildHighlighted(from: body)
+        highlightedBody = buildHighlighted(from: contentBody)
     }
 
     private func buildHighlighted(from text: String) -> AttributedString {
@@ -385,17 +412,17 @@ struct RiskDetectionView: View {
 
         for word in activeWords {
             let searchWord = word.word
-            var searchRange = text.startIndex..
+            var searchRange = text.startIndex..<text.endIndex
 
             while let range = text.range(of: searchWord, range: searchRange) {
                 let nsRange = NSRange(range, in: text)
                 if let attrRange = Range(NSRange(location: nsRange.location, length: nsRange.length), in: attributed) {
-                    let bgColor: Color = word.type == .forbidden ? .red : .orange
+                    let bgColor: Color = word.type == .forbidden ? RPColor.danger : RPColor.brand
                     attributed[attrRange].backgroundColor = bgColor.opacity(0.25)
-                    attributed[attrRange].foregroundColor = word.type == .forbidden ? Color.red : Color.orange
+                    attributed[attrRange].foregroundColor = word.type == .forbidden ? RPColor.danger : RPColor.brand
                     attributed[attrRange].font = .system(size: word.type == .forbidden ? 15 : 14, weight: .semibold)
                 }
-                searchRange = range.upperBound..
+                searchRange = range.upperBound..<text.endIndex
             }
         }
 
@@ -428,7 +455,6 @@ struct RiskDetectionView: View {
         let newDetected = await detector.detect(in: currentContent)
         // 合并原已替换的 word id 与新检测结果
         var merged: [DetectedWord] = []
-        let existingIds = Set(detectedWords.map { $0.id })
         for newWord in newDetected {
             if let existing = detectedWords.first(where: { $0.word == newWord.word && $0.type == newWord.type }) {
                 // 保留原有的 id，以便 replacedWords 跟踪
@@ -477,10 +503,10 @@ enum SafetyStatus: Equatable {
 
     var color: Color {
         switch self {
-        case .detecting: return .gray
-        case .safe: return .green
-        case .warning: return .orange
-        case .danger: return .red
+        case .detecting: return RPColor.textTertiary
+        case .safe: return RPColor.success
+        case .warning: return RPColor.brand
+        case .danger: return RPColor.danger
         }
     }
 
@@ -543,7 +569,6 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let width = bounds.width
         var currentX: CGFloat = bounds.minX
         var currentY: CGFloat = bounds.minY
         var currentRowHeight: CGFloat = 0

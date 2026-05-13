@@ -1,6 +1,28 @@
+//
+//  DraftListView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  草稿箱列表视图。
+//  展示所有已保存的文案草稿，支持搜索过滤、滑动删除、
+//  点击跳转到编辑器继续编辑，以及云同步状态标识。
+//
+
 import SwiftUI
 import SwiftData
 
+// MARK: - DraftListView
+
+/// 草稿箱列表视图，展示用户保存的所有文案草稿。
+///
+/// 核心功能：
+/// - 按创建时间倒序排列草稿
+/// - 支持标题和正文的模糊搜索
+/// - 滑动删除（带二次确认弹窗）
+/// - 点击草稿跳转 `ContentGeneratorView` 继续编辑
+/// - 每条草稿显示产品标签和云同步状态图标
 struct DraftListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \DraftModel.createdAt, order: .reverse) private var drafts: [DraftModel]
@@ -47,27 +69,35 @@ struct DraftListView: View {
     }
     
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 60))
-                .foregroundColor(.secondary.opacity(0.5))
+        VStack(spacing: 20) {
+            ZStack {
+                Circle()
+                    .fill(RPColor.brandTintBg)
+                    .frame(width: 96, height: 96)
+                Image(systemName: "doc.text.magnifyingglass")
+                    .font(.system(size: 36))
+                    .foregroundColor(RPColor.brand)
+            }
+
             if searchText.isEmpty {
-                Text("还没有草稿")
-                    .font(.title3)
-                    .fontWeight(.medium)
-                Text("生成的内容会自动保存在这里")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                VStack(spacing: 8) {
+                    Text("还没有草稿")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundColor(RPColor.textPrimary)
+                    Text("生成的内容会自动保存在这里")
+                        .font(.system(size: 13))
+                        .foregroundColor(RPColor.textSecondary)
+                }
             } else {
                 Text("没有找到匹配的草稿")
-                    .font(.title3)
-                    .fontWeight(.medium)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(RPColor.textSecondary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(RPColor.background)
     }
-    
+
     private var draftList: some View {
         List {
             ForEach(filteredDrafts) { draft in
@@ -76,6 +106,7 @@ struct DraftListView: View {
                 } label: {
                     DraftRowView(draft: draft)
                 }
+                .listRowBackground(RPColor.surface)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                     Button(role: .destructive) {
                         draftToDelete = draft
@@ -83,10 +114,13 @@ struct DraftListView: View {
                     } label: {
                         Label("删除", systemImage: "trash")
                     }
+                    .tint(RPColor.danger)
                 }
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(RPColor.background)
     }
     
     private func deleteDraft(_ draft: DraftModel) {
@@ -122,17 +156,12 @@ struct DraftRowView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Text(draft.productName.isEmpty ? "未知产品" : draft.productName)
-                    .font(.caption)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.orange.opacity(0.1))
-                    .cornerRadius(4)
+                RPBadge(text: draft.productName.isEmpty ? "未知产品" : draft.productName, kind: .pink)
                 
                 if draft.isUploaded {
                     Image(systemName: "checkmark.icloud")
                         .font(.caption)
-                        .foregroundColor(.green)
+                        .foregroundColor(RPColor.success)
                 } else {
                     Image(systemName: "icloud.slash")
                         .font(.caption)

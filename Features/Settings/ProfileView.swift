@@ -1,5 +1,26 @@
+//
+//  ProfileView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  用户设置与个人中心视图。
+//  展示用户信息、账号安全选项（应用锁/删除账号）、
+//  会员信息、帮助中心和反馈入口，以及退出登录功能。
+//
+
 import SwiftUI
 
+// MARK: - ProfileView
+
+/// 用户设置与个人中心视图。
+///
+/// 页面分为四个区块：
+/// - **用户信息**：头像、昵称、手机号，点击进入账号管理
+/// - **账号安全**：修改昵称、修改手机号、应用锁开关、删除账号
+/// - **会员信息**：当前套餐、剩余生成次数、到期时间
+/// - **其他**：帮助中心、意见反馈、关于、退出登录
 struct ProfileView: View {
     @StateObject private var authService = AuthService.shared
     @State private var showLogoutAlert = false
@@ -20,6 +41,9 @@ struct ProfileView: View {
                 membershipSection
                 otherSection
             }
+            .scrollContentBackground(.hidden)
+            .background(RPColor.background)
+            .tint(RPColor.brand)
             .navigationTitle("设置")
             .alert("退出登录", isPresented: $showLogoutAlert) {
                 Button("取消", role: .cancel) {}
@@ -56,119 +80,109 @@ struct ProfileView: View {
             NavigationLink {
                 AccountSettingsView()
             } label: {
-                HStack(spacing: 16) {
-                    Image(systemName: "person.circle.fill")
-                        .resizable()
-                        .frame(width: 60, height: 60)
-                        .foregroundColor(.orange)
-                        .clipShape(Circle())
+                HStack(spacing: 14) {
+                    ZStack {
+                        Circle()
+                            .fill(RPColor.brandGradient)
+                            .frame(width: 56, height: 56)
+                        Text(String(authService.user?.nickname?.prefix(1) ?? "U"))
+                            .font(.system(size: 22, weight: .heavy, design: .rounded))
+                            .foregroundColor(.white)
+                    }
 
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 8) {
                             Text(authService.user?.nickname ?? "用户")
-                                .font(.title3)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.primary)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundColor(RPColor.textPrimary)
 
-                            membershipBadge
+                            RPBadge(text: "基础会员", kind: .brand)
                         }
 
                         Text(authService.user?.phone ?? "")
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .font(.system(size: 13))
+                            .foregroundColor(RPColor.textSecondary)
                     }
 
                     Spacer()
                 }
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
             }
+            .listRowBackground(RPColor.surface)
         }
-    }
-
-    private var membershipBadge: some View {
-        Text("基础会员")
-            .font(.caption2)
-            .fontWeight(.medium)
-            .foregroundColor(.orange)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Color.orange.opacity(0.1))
-            .clipShape(Capsule())
     }
 
     private var accountSecuritySection: some View {
         Section("账号安全") {
-            NavigationLink("修改昵称") {
-                Text("即将上线，敬请期待")
-            }
-            .disabled(true)
+            NavigationLink("修改昵称") { Text("即将上线，敬请期待") }
+                .disabled(true)
+                .listRowBackground(RPColor.surface)
 
-            NavigationLink("修改手机号") {
-                Text("即将上线，敬请期待")
-            }
-            .disabled(true)
+            NavigationLink("修改手机号") { Text("即将上线，敬请期待") }
+                .disabled(true)
+                .listRowBackground(RPColor.surface)
 
             HStack {
                 Text("应用锁")
+                    .foregroundColor(RPColor.textPrimary)
                 Spacer()
                 Toggle("", isOn: $isAppLockEnabled)
-                    .tint(.orange)
+                    .tint(RPColor.brand)
                     .onChange(of: isAppLockEnabled) { _, newValue in
                         _ = KeychainManager.saveAppLockEnabled(newValue)
                     }
             }
+            .listRowBackground(RPColor.surface)
 
-            Button(action: {
-                showDeleteAccountAlert = true
-            }) {
+            Button(action: { showDeleteAccountAlert = true }) {
                 HStack {
                     Text("删除账号")
-                        .foregroundColor(.red)
+                        .foregroundColor(RPColor.danger)
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
-                        .foregroundColor(.secondary.opacity(0.5))
+                        .foregroundColor(RPColor.textTertiary)
                 }
             }
+            .listRowBackground(RPColor.surface)
         }
     }
 
     private var membershipSection: some View {
         Section("会员信息") {
             infoRow(label: "当前套餐", value: "基础版")
-            infoRow(label: "剩余生成次数", value: "48次")
+            infoRow(label: "剩余生成次数", value: "48 次")
             infoRow(label: "到期时间", value: "2026-12-31")
         }
     }
 
     private var otherSection: some View {
         Section("其他") {
-            NavigationLink("帮助中心") {
-                HelpCenterView()
-            }
+            NavigationLink("帮助中心") { HelpCenterView() }
+                .listRowBackground(RPColor.surface)
 
-            NavigationLink("意见反馈") {
-                FeedbackView()
-            }
+            NavigationLink("意见反馈") { FeedbackView() }
+                .listRowBackground(RPColor.surface)
 
             HStack {
-                Text("关于RedPulse")
+                Text("关于 RedPulse")
+                    .foregroundColor(RPColor.textPrimary)
                 Spacer()
                 Text("v\(appVersion)")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(RPColor.textSecondary)
             }
+            .listRowBackground(RPColor.surface)
 
-            Button(action: {
-                showLogoutAlert = true
-            }) {
+            Button(action: { showLogoutAlert = true }) {
                 HStack {
                     Spacer()
                     Text("退出登录")
-                        .foregroundColor(.red)
+                        .foregroundColor(RPColor.danger)
                     Spacer()
                 }
             }
+            .listRowBackground(RPColor.surface)
         }
     }
 
@@ -177,7 +191,7 @@ struct ProfileView: View {
             VStack(spacing: 20) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 50))
-                    .foregroundColor(.red)
+                    .foregroundColor(RPColor.danger)
 
                 Text("删除账号确认")
                     .font(.title2)
@@ -203,7 +217,7 @@ struct ProfileView: View {
                         .frame(height: 44)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(deleteConfirmationText.isEmpty ? Color.gray.opacity(0.4) : Color.red)
+                                .fill(deleteConfirmationText.isEmpty ? RPColor.textTertiary.opacity(0.4) : RPColor.danger)
                         )
                 }
                 .disabled(deleteConfirmationText.isEmpty)
@@ -226,12 +240,13 @@ struct ProfileView: View {
     private func infoRow(label: String, value: String) -> some View {
         HStack {
             Text(label)
-                .foregroundColor(.primary)
+                .foregroundColor(RPColor.textPrimary)
             Spacer()
             Text(value)
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(RPColor.textSecondary)
         }
+        .listRowBackground(RPColor.surface)
     }
 
     private var toastView: some View {
@@ -279,7 +294,7 @@ private struct AccountSettingsView: View {
                     Image(systemName: "person.circle.fill")
                         .resizable()
                         .frame(width: 64, height: 64)
-                        .foregroundColor(.orange)
+                        .foregroundColor(RPColor.brand)
                         .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 4) {
@@ -311,7 +326,7 @@ private struct AccountSettingsView: View {
                     Text("应用锁")
                     Spacer()
                     Toggle("", isOn: .constant(false))
-                        .tint(.orange)
+                        .tint(RPColor.brand)
                 }
             }
         }

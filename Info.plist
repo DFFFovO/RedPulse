@@ -56,7 +56,9 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSPhotoLibraryUsageDescription</key>
-    <string>RedPulse 需要访问您的相册以选择照片和视频发布笔记。</string>
+    <string>RedPulse 需要访问您的相册以选择产品参考图和反馈截图。</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>RedPulse 需要将 AI 生成的配图保存到您的相册。</string>
     <key>NSFaceIDUsageDescription</key>
     <string>RedPulse 使用面容 ID 快速解锁应用，保护您的账户安全。</string>
     <key>UIBackgroundModes</key>

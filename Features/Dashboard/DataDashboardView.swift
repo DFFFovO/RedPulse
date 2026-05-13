@@ -1,8 +1,23 @@
+//
+//  DataDashboardView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  数据看板视图。
+//  展示内容生成、违禁检测、预警处理等核心运营指标，
+//  包含折线趋势图、柱状分布图、指标卡片和报表导出功能。
+//
+
 import SwiftUI
 import SwiftData
 import Charts
 import UIKit
 
+// MARK: - Chart Data Models
+
+/// 每日数据点，用于折线趋势图展示。
 struct DailyDataPoint: Identifiable {
     let id = UUID()
     let date: Date
@@ -85,6 +100,7 @@ struct DataDashboardView: View {
             }
             .padding(16)
         }
+        .background(RPColor.background)
         .navigationTitle("数据看板")
         .refreshable {
             await refreshData()
@@ -108,17 +124,21 @@ struct DataDashboardView: View {
     }
 
     private var demoDataBanner: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: "info.circle.fill")
-                .font(.system(size: 12))
+                .font(.system(size: 13))
             Text("当前展示为演示数据，实际数据将在接入后端后更新")
-                .font(.caption)
+                .font(.system(size: 12, weight: .medium))
         }
-        .foregroundColor(.orange)
+        .foregroundColor(RPColor.brand)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .background(Color.orange.opacity(0.1))
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(.vertical, 10)
+        .background(RPColor.brandTintBg)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                .stroke(RPColor.brand.opacity(0.18), lineWidth: 1)
+        )
     }
 
     private var metricGrid: some View {
@@ -128,7 +148,7 @@ struct DataDashboardView: View {
                 value: "\(totalGenerations)",
                 subtitle: "较上月 +12%",
                 icon: "doc.text.fill",
-                color: .orange,
+                color: RPColor.brand,
                 trend: "up"
             ))
 
@@ -137,7 +157,7 @@ struct DataDashboardView: View {
                 value: "\(detectionCount)",
                 subtitle: "内容安全扫描",
                 icon: "magnifyingglass.circle.fill",
-                color: .blue,
+                color: RPColor.info,
                 trend: "neutral"
             ))
 
@@ -146,7 +166,7 @@ struct DataDashboardView: View {
                 value: "\(alertCount)",
                 subtitle: "待处理 \(alerts.filter { !$0.isProcessed }.count) 条",
                 icon: "exclamationmark.bubble.fill",
-                color: .red,
+                color: RPColor.danger,
                 trend: alertCount > 0 ? "up" : "down"
             ))
 
@@ -155,7 +175,7 @@ struct DataDashboardView: View {
                 value: processRate,
                 subtitle: "\(alerts.filter(\.isProcessed).count)/\(alerts.count)",
                 icon: "checkmark.circle.fill",
-                color: .green,
+                color: RPColor.success,
                 trend: "up"
             ))
         }
@@ -173,7 +193,7 @@ struct DataDashboardView: View {
                         x: .value("日期", point.date, unit: .day),
                         y: .value("数量", point.value)
                     )
-                    .foregroundStyle(Color.orange.gradient)
+                    .foregroundStyle(RPColor.brand.gradient)
                     .lineStyle(StrokeStyle(lineWidth: 2.5))
 
                     AreaMark(
@@ -182,7 +202,7 @@ struct DataDashboardView: View {
                     )
                     .foregroundStyle(
                         LinearGradient(
-                            colors: [Color.orange.opacity(0.2), Color.orange.opacity(0.01)],
+                            colors: [RPColor.brand.opacity(0.2), RPColor.brand.opacity(0.01)],
                             startPoint: .top,
                             endPoint: .bottom
                         )
@@ -192,7 +212,7 @@ struct DataDashboardView: View {
                         x: .value("日期", point.date, unit: .day),
                         y: .value("数量", point.value)
                     )
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(RPColor.brand)
                     .symbolSize(30)
                 }
             }
@@ -209,10 +229,12 @@ struct DataDashboardView: View {
             }
             .frame(height: 200)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.systemGray6))
+        .padding(16)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
         )
     }
 
@@ -233,43 +255,30 @@ struct DataDashboardView: View {
                 }
             }
             .chartForegroundStyleScale([
-                "严重": Color.red,
-                "中度": Color.orange,
-                "已处理": Color.green
+                "严重": RPColor.danger,
+                "中度": RPColor.brand,
+                "已处理": RPColor.success
             ])
             .chartLegend(position: .bottom, spacing: 16)
             .frame(height: 180)
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.systemGray6))
+        .padding(16)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
         )
     }
 
     private var exportSection: some View {
-        VStack(spacing: 12) {
-            Divider()
-
-            Button(action: {
-                showExportSheet = true
-            }) {
-                HStack(spacing: 8) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15))
-                    Text("导出报表")
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(Color.orange)
-                )
+        Button(action: { showExportSheet = true }) {
+            HStack(spacing: 8) {
+                Image(systemName: "square.and.arrow.up")
+                Text("导出报表")
             }
-            .buttonStyle(.plain)
         }
+        .buttonStyle(RPBrandButtonStyle())
     }
 
     private func refreshData() async {
@@ -298,39 +307,43 @@ struct MetricCardView: View {
     let data: MetricCardData
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Image(systemName: data.icon)
-                    .font(.system(size: 16))
-                    .foregroundColor(data.color)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(data.color.opacity(0.12))
+                    Image(systemName: data.icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(data.color)
+                }
+                .frame(width: 32, height: 32)
 
                 Spacer()
 
                 Image(systemName: data.trend == "up" ? "arrow.up.right" : data.trend == "down" ? "arrow.down.right" : "minus")
-                    .font(.system(size: 10))
-                    .foregroundColor(data.trend == "up" ? .green : data.trend == "down" ? .red : .secondary)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(data.trend == "up" ? RPColor.success : data.trend == "down" ? RPColor.danger : RPColor.textTertiary)
             }
 
             Text(data.value)
                 .font(.system(size: 26, weight: .bold))
-                .foregroundColor(.primary)
+                .foregroundColor(RPColor.textPrimary)
 
             Text(data.title)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.secondary)
+                .foregroundColor(RPColor.textSecondary)
 
             Text(data.subtitle)
                 .font(.system(size: 10))
-                .foregroundColor(.secondary.opacity(0.7))
+                .foregroundColor(RPColor.textTertiary)
         }
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.systemGray6))
-        )
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RPColor.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .stroke(data.color.opacity(0.15), lineWidth: 1)
+            RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                .stroke(RPColor.border, lineWidth: 1)
         )
     }
 }

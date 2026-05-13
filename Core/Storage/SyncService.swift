@@ -1,7 +1,23 @@
+//
+//  SyncService.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  数据同步服务。
+//  负责 SwiftData 本地数据与远端 API 之间的双向同步，
+//  包括产品信息拉取、草稿上传、预警数据拉取，并具备离线容错能力。
+//
+
 import Foundation
+import Combine
 import SwiftData
 import UIKit
 
+// MARK: - DraftSyncDTO
+
+/// 草稿同步数据传输对象，用于上传本地未同步的草稿到服务端。
 struct DraftSyncDTO: Codable {
     let id: String
     let title: String
@@ -53,11 +69,7 @@ private enum SyncEndpoint: Endpoint {
     case draft(id: String)
     case alerts
 
-    var baseURL: URL {
-        URL(string: "https://api.redpulse.app")!
-    }
-
-    var path: String {
+    nonisolated var path: String {
         switch self {
         case .products:
             return "/api/v1/products/sync"
@@ -68,7 +80,7 @@ private enum SyncEndpoint: Endpoint {
         }
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         switch self {
         case .products:
             return .POST

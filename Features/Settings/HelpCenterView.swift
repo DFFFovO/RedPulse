@@ -1,5 +1,29 @@
+//
+//  HelpCenterView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  帮助中心视图。
+//  以手风琴列表形式展示常见问题与解答（FAQ），
+//  覆盖产品管理、文案生成、违禁词检测、配图、预警和客服等主题。
+//
+
 import SwiftUI
 
+// MARK: - HelpCenterView
+
+/// 帮助中心 FAQ 视图，展示常见问题与解答。
+///
+/// 使用 `expandedSections` 集合管理各问答条目的展开/折叠状态，
+/// 支持动画过渡。涵盖六大常见问题：
+/// 1. 如何添加产品
+/// 2. 如何生成文案
+/// 3. 违禁词检测怎么用
+/// 4. 配图生成失败怎么办
+/// 5. 如何查看预警信息
+/// 6. 如何联系客服
 struct HelpCenterView: View {
     @State private var expandedSections: Set<UUID> = []
 
@@ -96,9 +120,12 @@ struct HelpCenterView: View {
                         }
                     }
                 }
+                .listRowBackground(RPColor.surface)
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(RPColor.background)
         .navigationTitle("帮助中心")
         .navigationBarTitleDisplayMode(.large)
     }
@@ -118,27 +145,27 @@ private struct FAQRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(item.question)
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.primary)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(RPColor.textPrimary)
 
                 Spacer()
 
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(isExpanded ? RPColor.brand : RPColor.textTertiary)
                     .rotationEffect(.degrees(isExpanded ? 180 : 0))
             }
 
             if isExpanded {
                 Text(item.answer)
-                    .font(.system(size: 15))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 13))
+                    .foregroundColor(RPColor.textSecondary)
                     .lineSpacing(4)
                     .padding(.top, 4)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 }
 

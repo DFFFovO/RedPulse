@@ -1,7 +1,22 @@
+//
+//  ImageGenerationView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  AI 配图生成视图。
+//  根据产品信息和文案内容，AI 自动生成多张风格化配图，
+//  支持风格切换、全屏预览、保存到相册和分享功能。
+//
+
 import SwiftUI
 import Photos
 import UIKit
 
+// MARK: - GeneratedImageItem
+
+/// 单张生成图片的状态模型。
 struct GeneratedImageItem: Identifiable {
     let id = UUID()
     let index: Int
@@ -10,6 +25,9 @@ struct GeneratedImageItem: Identifiable {
     var isFailed: Bool
 }
 
+// MARK: - ImageStyle
+
+/// 配图风格枚举，定义 AI 生成图片的视觉风格。
 enum ImageStyle: String, CaseIterable {
     case 清新自然 = "清新自然"
     case 质感高级 = "质感高级"
@@ -57,6 +75,7 @@ struct ImageGenerationView: View {
             }
             .padding(16)
         }
+        .background(RPColor.background)
         .navigationTitle("生成配图")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -64,7 +83,7 @@ struct ImageGenerationView: View {
                 Button("跳过") {
                     dismiss()
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(RPColor.brand)
             }
         }
         .overlay(alignment: .bottom) {
@@ -91,20 +110,27 @@ struct ImageGenerationView: View {
     }
 
     private var headerSection: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "photo.on.rectangle.angled")
-                .font(.system(size: 36))
-                .foregroundColor(.purple)
+        VStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(RPColor.brandTintBg)
+                    .frame(width: 64, height: 64)
+                Image(systemName: "photo.on.rectangle.angled")
+                    .font(.system(size: 28))
+                    .foregroundColor(RPColor.brand)
+            }
 
             Text("为「\(productName)」生成配图")
-                .font(.headline)
-                .foregroundColor(.primary)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundColor(RPColor.textPrimary)
                 .lineLimit(1)
 
-            Text("选择风格后点击生成，AI将自动创作\(imageCount)张配图")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+            Text("选择风格后点击生成，AI 将自动创作 \(imageCount) 张配图")
+                .font(.system(size: 13))
+                .foregroundColor(RPColor.textSecondary)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
     }
 
     private var stylePickerSection: some View {
@@ -125,12 +151,12 @@ struct ImageGenerationView: View {
                                 .font(.system(size: 11))
                                 .lineLimit(1)
                         }
-                        .foregroundColor(selectedStyle == style ? .white : .purple)
+                        .foregroundColor(selectedStyle == style ? .white : RPColor.brand)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(selectedStyle == style ? Color.purple : Color.purple.opacity(0.08))
+                                .fill(selectedStyle == style ? RPColor.brand : RPColor.brand.opacity(0.08))
                         )
                     }
                     .buttonStyle(.plain)
@@ -158,7 +184,7 @@ struct ImageGenerationView: View {
                             Text("分享全部")
                                 .font(.system(size: 12, weight: .medium))
                         }
-                        .foregroundColor(.purple)
+                        .foregroundColor(RPColor.brand)
                     }
                     .buttonStyle(.plain)
                 }
@@ -210,7 +236,7 @@ struct ImageGenerationView: View {
                 } else if item.isLoading {
                     VStack(spacing: 12) {
                         ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .purple))
+                            .progressViewStyle(CircularProgressViewStyle(tint: RPColor.brand))
                             .scaleEffect(1.2)
                         Text("生成中...")
                             .font(.caption)
@@ -219,13 +245,13 @@ struct ImageGenerationView: View {
                     .frame(width: 180, height: 240)
                     .background(
                         RoundedRectangle(cornerRadius: 14)
-                            .fill(Color.purple.opacity(0.05))
+                            .fill(RPColor.brand.opacity(0.05))
                     )
                 } else if item.isFailed {
                     VStack(spacing: 10) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 28))
-                            .foregroundColor(.orange)
+                            .foregroundColor(RPColor.brand)
                         Text("生成失败")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -234,10 +260,10 @@ struct ImageGenerationView: View {
                         }) {
                             Text("重试")
                                 .font(.system(size: 12, weight: .medium))
-                                .foregroundColor(.purple)
+                                .foregroundColor(RPColor.brand)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 6)
-                                .background(Color.purple.opacity(0.1))
+                                .background(RPColor.brand.opacity(0.1))
                                 .cornerRadius(8)
                         }
                         .buttonStyle(.plain)
@@ -245,13 +271,13 @@ struct ImageGenerationView: View {
                     .frame(width: 180, height: 240)
                     .background(
                         RoundedRectangle(cornerRadius: 14)
-                            .stroke(Color.orange.opacity(0.3), lineWidth: 1)
+                            .stroke(RPColor.brand.opacity(0.3), lineWidth: 1)
                     )
                 } else {
                     VStack(spacing: 10) {
                         Image(systemName: "photo")
                             .font(.system(size: 32))
-                            .foregroundColor(.purple.opacity(0.4))
+                            .foregroundColor(RPColor.brand.opacity(0.4))
                         Text("第\(index + 1)张")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -259,10 +285,10 @@ struct ImageGenerationView: View {
                     .frame(width: 180, height: 240)
                     .background(
                         RoundedRectangle(cornerRadius: 14)
-                            .fill(Color.purple.opacity(0.04))
+                            .fill(RPColor.brand.opacity(0.04))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14)
-                                    .stroke(Color.purple.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
+                                    .stroke(RPColor.brand.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [6, 4]))
                             )
                     )
                 }
@@ -279,10 +305,10 @@ struct ImageGenerationView: View {
                             Text("分享")
                                 .font(.system(size: 11))
                         }
-                        .foregroundColor(.purple)
+                        .foregroundColor(RPColor.brand)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
-                        .background(Color.purple.opacity(0.08))
+                        .background(RPColor.brand.opacity(0.08))
                         .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -297,45 +323,30 @@ struct ImageGenerationView: View {
 
     private var actionButtonsSection: some View {
         VStack(spacing: 12) {
-            Button(action: {
-                generateAllImages()
-            }) {
+            Button(action: { generateAllImages() }) {
                 HStack(spacing: 8) {
                     if isGeneratingAll {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                        ProgressView().tint(.white)
                         Text("生成中...")
-                            .font(.system(size: 15, weight: .semibold))
                     } else {
                         Image(systemName: "sparkles")
-                            .font(.system(size: 15))
                         Text("一键生成全部")
-                            .font(.system(size: 15, weight: .semibold))
                     }
                 }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(isGeneratingAll ? Color.gray : Color.purple)
-                )
             }
+            .buttonStyle(RPBrandButtonStyle(enabled: !isGeneratingAll))
             .disabled(isGeneratingAll)
-            .buttonStyle(.plain)
 
             if imageItems.contains(where: { $0.image != nil }) {
-                Button(action: {
-                    dismiss()
-                }) {
+                Button(action: { dismiss() }) {
                     Text("完成")
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(RPColor.textSecondary)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 44)
+                        .frame(height: 46)
                         .background(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.secondary.opacity(0.3), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                                .stroke(RPColor.borderStrong, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)

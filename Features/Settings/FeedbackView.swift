@@ -1,6 +1,27 @@
+//
+//  FeedbackView.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  意见反馈视图。
+//  提供文本输入（最多 200 字）和截图上传（最多 3 张）的反馈表单，
+//  通过 APIClient 提交至服务端，并提供提交状态反馈。
+//
+
 import SwiftUI
 import PhotosUI
 
+// MARK: - FeedbackView
+
+/// 意见反馈表单视图。
+///
+/// 用户可以通过此视图提交问题描述和辅助截图：
+/// - **文本输入**：带占位提示和 200 字限制，实时字数统计
+/// - **截图上传**：使用 `PhotosPicker` 选取最多 3 张图片
+/// - **提交**：通过 `FeedbackEndpoint` 调用 API 上传反馈数据
+/// - **状态反馈**：提交中显示加载指示器，成功/失败显示 Toast 提示
 struct FeedbackView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -23,6 +44,7 @@ struct FeedbackView: View {
             }
             .padding(16)
         }
+        .background(RPColor.background)
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("意见反馈")
         .navigationBarTitleDisplayMode(.large)
@@ -44,19 +66,23 @@ struct FeedbackView: View {
 
             ZStack(alignment: .topLeading) {
                 if feedbackText.isEmpty {
-                    Text("请详细描述你的问题或建议，我们将在14个工作日内回复...")
-                        .font(.system(size: 15))
-                        .foregroundColor(.secondary.opacity(0.6))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 16)
+                    Text("请详细描述你的问题或建议，我们将在 14 个工作日内回复...")
+                        .font(.system(size: 14))
+                        .foregroundColor(RPColor.textTertiary)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 18)
                 }
 
                 TextEditor(text: $feedbackText)
                     .font(.system(size: 15))
                     .padding(8)
                     .scrollContentBackground(.hidden)
-                    .background(Color(.systemGray6))
-                    .cornerRadius(12)
+                    .background(RPColor.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                            .stroke(RPColor.borderStrong, lineWidth: 1)
+                    )
                     .frame(minHeight: 180)
                     .onChange(of: feedbackText) { _, newValue in
                         if newValue.count > maxFeedbackLength {
@@ -69,14 +95,14 @@ struct FeedbackView: View {
                 if feedbackText.isEmpty {
                     Text("请输入反馈内容")
                         .font(.caption)
-                        .foregroundColor(.red)
+                        .foregroundColor(RPColor.danger)
                 } else {
                     Spacer()
                 }
 
                 Text("\(feedbackText.count)/\(maxFeedbackLength)")
                     .font(.caption)
-                    .foregroundColor(feedbackText.count >= maxFeedbackLength ? .red : .secondary)
+                    .foregroundColor(feedbackText.count >= maxFeedbackLength ? RPColor.danger : .secondary)
             }
         }
     }
@@ -105,16 +131,20 @@ struct FeedbackView: View {
                                maxSelectionCount: maxImageCount - selectedImages.count,
                                matching: .images) {
                         VStack(spacing: 6) {
-                            Image(systemName: "plus.circle")
-                                .font(.system(size: 28))
-                                .foregroundColor(.orange)
+                            Image(systemName: "plus")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundColor(RPColor.brand)
                             Text("添加图片")
                                 .font(.caption2)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(RPColor.textSecondary)
                         }
                         .frame(width: 80, height: 80)
-                        .background(Color(.systemGray6))
-                        .cornerRadius(12)
+                        .background(RPColor.brandTintBg)
+                        .clipShape(RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
+                                .stroke(RPColor.brand.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        )
                     }
                     .onChange(of: selectedPhotos) { _, newItems in
                         Task {
@@ -147,30 +177,18 @@ struct FeedbackView: View {
     }
 
     private var submitButtonSection: some View {
-        Button(action: {
-            submitFeedback()
-        }) {
-            HStack(spacing: 10) {
+        Button(action: { submitFeedback() }) {
+            HStack(spacing: 8) {
                 if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    ProgressView().tint(.white)
                     Text("提交中...")
-                        .font(.system(size: 16, weight: .semibold))
                 } else {
                     Image(systemName: "paperplane.fill")
-                        .font(.system(size: 15))
                     Text("提交反馈")
-                        .font(.system(size: 16, weight: .semibold))
                 }
             }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(canSubmit ? Color.orange : Color.gray.opacity(0.4))
-            )
         }
+        .buttonStyle(RPBrandButtonStyle(enabled: canSubmit))
         .disabled(!canSubmit)
         .padding(.top, 8)
     }
@@ -250,11 +268,11 @@ private struct FeedbackResponse: Codable {
 private enum FeedbackEndpoint: Endpoint {
     case submit
 
-    var path: String {
+    nonisolated var path: String {
         return "/feedback"
     }
 
-    var method: HTTPMethod {
+    nonisolated var method: HTTPMethod {
         return .POST
     }
 }

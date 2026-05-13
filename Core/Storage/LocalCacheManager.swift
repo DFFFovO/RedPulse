@@ -1,6 +1,27 @@
+//
+//  LocalCacheManager.swift
+//  RedPulse
+//
+//  Created on 2026/05/12.
+//  Copyright © 2026 RedPulse. All rights reserved.
+//
+//  本地图片缓存管理器。
+//  基于文件系统的磁盘缓存，使用 SHA256 哈希作为文件名，
+//  支持 LRU 淘汰策略，缓存上限 500MB，淘汰目标 400MB。
+//
+
 import Foundation
 import CryptoKit
 
+// MARK: - LocalCacheManager
+
+/// 磁盘图片缓存管理器（单例）。
+///
+/// 将图片数据以文件形式存储在 `Caches/com.redpulse.imagecache/` 目录下，
+/// 文件名使用 SHA256 哈希确保唯一性。采用并发安全的 GCD 队列管理读写：
+/// - 写入操作使用 `.barrier` 标志确保独占访问
+/// - 读取操作支持并发执行
+/// - 每次写入后自动检查缓存总量，超限时按最近访问时间（LRU）淘汰旧文件
 final class LocalCacheManager {
     static let shared = LocalCacheManager()
 
@@ -76,7 +97,7 @@ final class LocalCacheManager {
     }
 
     private func filename(for key: String) -> String {
-        let hash = Insecure.SHA256.hash(data: Data(key.utf8))
+        let hash = SHA256.hash(data: Data(key.utf8))
         let hashString = hash.map { String(format: "%02x", $0) }.joined()
         return hashString
     }
