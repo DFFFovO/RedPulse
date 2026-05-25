@@ -6,31 +6,18 @@
 //  Copyright © 2026 RedPulse. All rights reserved.
 //
 //  登录视图。
-//  提供手机号 + 短信验证码的登录界面，支持自动倒计时、
-//  输入校验、Face ID/Touch ID 快捷登录，以及用户协议与隐私政策确认。
+//  提供手机号 + 短信验证码的登录/注册一体化界面。
 //
 
 import SwiftUI
 import Combine
-import LocalAuthentication
 
 // MARK: - LoginView
 
-/// 手机号 + 验证码登录视图。
-///
-/// 提供完整的登录交互流程：
-/// - 手机号输入（11 位中国大陆手机号校验）
-/// - 短信验证码发送与 60 秒倒计时
-/// - 输入状态的实时校验与错误提示
-/// - Face ID / Touch ID 快捷登录入口
-/// - 用户协议与隐私政策勾选确认
 public struct LoginView: View {
 
     @StateObject private var authService = AuthService.shared
 
-    enum AuthMode: String, CaseIterable { case login = "手机号登录", register = "免费注册" }
-
-    @State private var mode: AuthMode = .login
     @State private var phoneNumber: String = ""
     @State private var verificationCode: String = ""
     @State private var isCountingDown: Bool = false
@@ -56,7 +43,7 @@ public struct LoginView: View {
                 VStack(spacing: 0) {
                     brandHero
                         .padding(.top, 56)
-                        .padding(.bottom, 32)
+                        .padding(.bottom, 40)
 
                     formCard
                         .padding(.horizontal, 20)
@@ -89,11 +76,11 @@ public struct LoginView: View {
         VStack(spacing: 16) {
             RPLogoMark(size: 64, cornerRadius: 18)
 
-            Text("RedPulse")
-                .font(.system(size: 26, weight: .bold))
+            Text("欢迎来到 RedPulse")
+                .font(.system(size: 24, weight: .bold))
                 .foregroundColor(RPColor.textPrimary)
 
-            Text("小红书营销与风控一体化助手")
+            Text("让创作更放胆，让增长更稳当。")
                 .font(.system(size: 13))
                 .foregroundColor(RPColor.textSecondary)
         }
@@ -103,18 +90,10 @@ public struct LoginView: View {
 
     private var formCard: some View {
         VStack(spacing: 22) {
-            tabBar
-
             phoneField
             codeField
-
             actionButton
-
             termsText
-
-            #if DEBUG
-            skipButton
-            #endif
         }
         .padding(28)
         .background(RPColor.surface)
@@ -124,28 +103,6 @@ public struct LoginView: View {
                 .stroke(RPColor.border, lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.05), radius: 30, x: 0, y: 12)
-    }
-
-    private var tabBar: some View {
-        HStack(spacing: 0) {
-            ForEach(AuthMode.allCases, id: \.self) { item in
-                Button {
-                    withAnimation(.easeOut(duration: 0.18)) { mode = item }
-                } label: {
-                    VStack(spacing: 8) {
-                        Text(item.rawValue)
-                            .font(.system(size: 15, weight: mode == item ? .semibold : .regular))
-                            .foregroundColor(mode == item ? RPColor.brand : RPColor.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-
-                        Rectangle()
-                            .fill(mode == item ? RPColor.brand : Color.clear)
-                            .frame(height: 2)
-                    }
-                }
-            }
-        }
     }
 
     private var phoneField: some View {
@@ -218,7 +175,7 @@ public struct LoginView: View {
                     )
 
                 Button(action: sendCode) {
-                    Text(isCountingDown ? "\(countdownSeconds)s" : "获取验证码")
+                    Text(isCountingDown ? "\(countdownSeconds)s后重试" : "获取验证码")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(canSendCode ? RPColor.brand : RPColor.textTertiary)
                         .padding(.horizontal, 14)
@@ -228,10 +185,6 @@ public struct LoginView: View {
                 }
                 .disabled(!canSendCode)
             }
-
-            Text("演示模式：任意 6 位数字即可登录")
-                .font(.system(size: 11))
-                .foregroundColor(RPColor.textTertiary)
         }
     }
 
@@ -241,7 +194,7 @@ public struct LoginView: View {
                 if isLoading {
                     ProgressView().tint(.white)
                 } else {
-                    Text(mode == .login ? "登录" : "注册")
+                    Text("登录 / 注册")
                 }
             }
         }
@@ -256,42 +209,20 @@ public struct LoginView: View {
                 .foregroundColor(agreedToTerms ? RPColor.brand : RPColor.textTertiary)
                 .onTapGesture { agreedToTerms.toggle() }
 
-            Text("登录即代表同意")
+            Text("我已阅读并同意")
                 .font(.system(size: 11))
                 .foregroundColor(RPColor.textTertiary)
-            Text("用户协议")
+            Text("《用户协议》")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(RPColor.brand)
-            Text("和")
+            Text("与")
                 .font(.system(size: 11))
                 .foregroundColor(RPColor.textTertiary)
-            Text("隐私政策")
+            Text("《隐私政策》")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(RPColor.brand)
         }
     }
-
-    #if DEBUG
-    private var skipButton: some View {
-        Button {
-            authService.enterTestMode()
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 12))
-                Text("跳过登录，直接体验")
-                    .font(.system(size: 13, weight: .medium))
-            }
-            .foregroundColor(RPColor.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: RPRadius.md, style: .continuous)
-                    .stroke(RPColor.border, lineWidth: 1)
-            )
-        }
-    }
-    #endif
 
     // MARK: - Logic
 
@@ -309,8 +240,16 @@ public struct LoginView: View {
         guard canSendCode else { return }
         isCountingDown = true
         countdownSeconds = 60
-        alertMessage = "演示模式：验证码为 000000"
-        showAlert = true
+        Task { @MainActor in
+            do {
+                try await authService.sendVerificationCode(phone: phoneNumber)
+            } catch {
+                alertMessage = error.localizedDescription
+                showAlert = true
+                isCountingDown = false
+                countdownSeconds = 60
+            }
+        }
     }
 
     private func submit() {
@@ -319,12 +258,7 @@ public struct LoginView: View {
 
         Task { @MainActor in
             do {
-                switch mode {
-                case .login:
-                    try await authService.login(phone: phoneNumber, code: verificationCode)
-                case .register:
-                    try await authService.register(phone: phoneNumber, code: verificationCode)
-                }
+                try await authService.login(phone: phoneNumber, code: verificationCode)
             } catch {
                 alertMessage = error.localizedDescription
                 showAlert = true

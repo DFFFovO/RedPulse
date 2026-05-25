@@ -14,6 +14,64 @@ import Foundation
 import Combine
 import SwiftData
 
+// MARK: - Product API DTOs (internal)
+
+private struct ProductCreateRequest: Codable {
+    let name: String
+    let productSpec: String
+    let tonePreference: String
+    let sellingPoints: String
+    let targetAudience: String
+    let category: String
+    let priceRange: String
+    let notes: String
+    let monitorKeywords: [String]
+}
+
+private struct ProductUpdateRequest: Codable {
+    let name: String?
+    let productSpec: String?
+    let tonePreference: String?
+    let sellingPoints: String?
+    let targetAudience: String?
+    let category: String?
+    let priceRange: String?
+    let notes: String?
+    let monitorKeywords: [String]?
+}
+
+private struct ProductAPIResponse: Codable {
+    let id: String
+}
+
+private enum ProductEndpoint: Endpoint {
+    case create
+    case update(id: String)
+    case delete(id: String)
+
+    nonisolated var path: String {
+        switch self {
+        case .create:
+            return "/v1/products"
+        case .update(let id):
+            return "/v1/products/\(id)"
+        case .delete(let id):
+            return "/v1/products/\(id)"
+        }
+    }
+
+    nonisolated var method: HTTPMethod {
+        switch self {
+        case .create:
+            return .POST
+        case .update:
+            return .PUT
+        case .delete:
+            return .DELETE
+        }
+    }
+}
+
 // MARK: - ValidationError
 
 /// 产品数据校验错误枚举。
@@ -88,6 +146,26 @@ final class ProductService: ObservableObject {
         context.insert(product)
         try context.save()
         fetchProducts()
+
+        // Sync to server (fire-and-forget)
+        let body = ProductCreateRequest(
+            name: product.name,
+            productSpec: product.productSpec,
+            tonePreference: product.tonePreference,
+            sellingPoints: product.sellingPoints,
+            targetAudience: product.targetAudience,
+            category: product.category,
+            priceRange: product.priceRange,
+            notes: product.notes,
+            monitorKeywords: product.monitorKeywords ?? []
+        )
+        Task.detached {
+            _ = try? await APIClient.shared.request(
+                ProductEndpoint.create,
+                type: ProductAPIResponse.self,
+                body: body
+            )
+        }
     }
 
     func updateProduct(_ product: ProductModel) throws {
@@ -95,13 +173,44 @@ final class ProductService: ObservableObject {
         product.updatedAt = Date()
         try context.save()
         fetchProducts()
+
+        // Sync to server (fire-and-forget)
+        let productId = product.id.uuidString.lowercased()
+        let body = ProductUpdateRequest(
+            name: product.name,
+            productSpec: product.productSpec,
+            tonePreference: product.tonePreference,
+            sellingPoints: product.sellingPoints,
+            targetAudience: product.targetAudience,
+            category: product.category,
+            priceRange: product.priceRange,
+            notes: product.notes,
+            monitorKeywords: product.monitorKeywords
+        )
+        Task.detached {
+            _ = try? await APIClient.shared.request(
+                ProductEndpoint.update(id: productId),
+                type: ProductAPIResponse.self,
+                body: body
+            )
+        }
     }
 
     func deleteProduct(_ product: ProductModel) throws {
         guard let context = modelContext else { return }
+        let productId = product.id.uuidString.lowercased()
         context.delete(product)
         try context.save()
         fetchProducts()
+
+        // Sync to server (fire-and-forget)
+        Task.detached {
+            struct EmptyResponse: Codable { let message: String }
+            _ = try? await APIClient.shared.request(
+                ProductEndpoint.delete(id: productId),
+                type: EmptyResponse.self
+            )
+        }
     }
 
     func validateName(_ name: String, excludingId: UUID? = nil) -> ValidationError? {

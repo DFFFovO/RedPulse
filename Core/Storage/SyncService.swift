@@ -66,26 +66,26 @@ struct ProductSyncDTO: Codable {
 
 private enum SyncEndpoint: Endpoint {
     case products
-    case draft(id: String)
+    case drafts
     case alerts
 
     nonisolated var path: String {
         switch self {
         case .products:
-            return "/api/v1/products/sync"
-        case .draft(let id):
-            return "/api/v1/drafts/\(id)"
+            return "/v1/products"
+        case .drafts:
+            return "/v1/sync/drafts"
         case .alerts:
-            return "/api/v1/alerts"
+            return "/v1/alerts"
         }
     }
 
     nonisolated var method: HTTPMethod {
         switch self {
         case .products:
+            return .GET
+        case .drafts:
             return .POST
-        case .draft:
-            return .PUT
         case .alerts:
             return .GET
         }
@@ -175,8 +175,23 @@ final class SyncService: ObservableObject {
             return
         }
 
-        for draft in localDrafts {
-            let dto = DraftSyncDTO(
+        struct DraftBatchItem: Codable {
+            let id: String
+            let title: String
+            let body: String
+            let hashtags: [String]?
+            let productId: String
+            let productName: String
+            let createdAt: Date
+            let updatedAt: Date
+        }
+        struct DraftBatchRequest: Codable {
+            let drafts: [DraftBatchItem]
+        }
+        struct SyncResult: Codable { let message: String }
+
+        let items = localDrafts.map { draft in
+            DraftBatchItem(
                 id: draft.id.uuidString.lowercased(),
                 title: draft.title,
                 body: draft.body,
@@ -186,30 +201,25 @@ final class SyncService: ObservableObject {
                 createdAt: draft.createdAt,
                 updatedAt: draft.updatedAt
             )
-
-            do {
-                let _: DraftSyncDTO = try await apiClient.request(
-                    SyncEndpoint.draft(id: draft.id.uuidString.lowercased()),
-                    type: DraftSyncDTO.self,
-                    body: dto
-                )
-                draft.isUploaded = true
-                draft.updatedAt = Date()
-            } catch let error as APIClientError {
-                if case .networkError = error {
-                    return
-                }
-                if case .requestFailed = error {
-                    return
-                }
-            } catch {
-                if isOfflineError(error) {
-                    return
-                }
-            }
         }
 
-        try? modelContext.save()
+        do {
+            let _: SyncResult = try await apiClient.request(
+                SyncEndpoint.drafts,
+                type: SyncResult.self,
+                body: DraftBatchRequest(drafts: items)
+            )
+            for draft in localDrafts {
+                draft.isUploaded = true
+                draft.updatedAt = Date()
+            }
+            try? modelContext.save()
+        } catch let error as APIClientError {
+            if case .networkError = error { return }
+            if case .requestFailed = error { return }
+        } catch {
+            if isOfflineError(error) { return }
+        }
     }
 
     func pullAlerts() async {

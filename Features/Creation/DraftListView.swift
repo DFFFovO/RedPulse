@@ -38,33 +38,31 @@ struct DraftListView: View {
     }
     
     var body: some View {
-        NavigationStack {
-            Group {
-                if filteredDrafts.isEmpty {
-                    emptyStateView
-                } else {
-                    draftList
+        Group {
+            if filteredDrafts.isEmpty {
+                emptyStateView
+            } else {
+                draftList
+            }
+        }
+        .navigationTitle("草稿箱")
+        .searchable(text: $searchText, prompt: "搜索草稿")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Text("共\(filteredDrafts.count)条")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .alert("确认删除", isPresented: $showDeleteAlert) {
+            Button("取消", role: .cancel) { }
+            Button("删除", role: .destructive) {
+                if let draft = draftToDelete {
+                    deleteDraft(draft)
                 }
             }
-            .navigationTitle("草稿箱")
-            .searchable(text: $searchText, prompt: "搜索草稿")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Text("共\(filteredDrafts.count)条")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
-            .alert("确认删除", isPresented: $showDeleteAlert) {
-                Button("取消", role: .cancel) { }
-                Button("删除", role: .destructive) {
-                    if let draft = draftToDelete {
-                        deleteDraft(draft)
-                    }
-                }
-            } message: {
-                Text("删除后无法恢复，确定删除此草稿吗？")
-            }
+        } message: {
+            Text("删除后无法恢复，确定删除此草稿吗？")
         }
     }
     

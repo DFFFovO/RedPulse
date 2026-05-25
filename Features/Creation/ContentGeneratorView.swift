@@ -371,48 +371,82 @@ struct ContentGeneratorView: View {
         loadingText = "正在为你创作中，大约需要5-10秒..."
         clearGeneratedContent()
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            loadingText = "正在分析产品卖点..."
-        }
+        Task {
+            // 分阶段更新加载提示文案
+            try? await Task.sleep(nanoseconds: 500_000_000)
+            await MainActor.run { loadingText = "正在分析产品卖点..." }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run { loadingText = "正在组织文案结构..." }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run { loadingText = "正在优化表达方式..." }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
-            loadingText = "正在组织文案结构..."
-        }
+            struct GenerateEndpoint: Endpoint {
+                nonisolated let path = "/v1/generate"
+                nonisolated let method: HTTPMethod = .POST
+                nonisolated var headers: [String: String]? { ["Content-Type": "application/json"] }
+                nonisolated var queryParameters: [String: String]? { nil }
+                nonisolated var body: Data? { nil }
+            }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
-            loadingText = "正在优化表达方式..."
-        }
+            let toneValue: String?
+            switch selectedStyle {
+            case .种草文:   toneValue = "活泼可爱"
+            case .测评文:   toneValue = "专业理性"
+            case .好物分享: toneValue = "文艺清新"
+            }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) {
-            let result = GeneratedContent(
-                title: "\(product.name)真的太值得入手了！\(product.category)好物推荐（演示文案）",
-                body: """
-                [演示文案] 最近入手了\(product.name)，用了一段时间真的被惊艳到了！分享给各位小伙伴们～
-
-                首先说一下我的肤质/情况，我是混合偏干，\(product.targetAudience)的姐妹可以参考一下。
-
-                \(product.sellingPoints)
-
-                价格方面：\(product.priceRange.isEmpty ? "性价比超高" : product.priceRange)，真的是物超所值！
-
-                总结：\(product.name)整体表现非常出色，推荐给有需要的朋友们！如果你也在犹豫，不妨试试看，相信不会让你失望的～
-                """,
-                hashtags: [product.name, product.category, "好物推荐", "真实体验", "值得入手"].filter { !$0.isEmpty }
+            let requestBody = GenerationRequest(
+                productId: product.id.uuidString,
+                tone: toneValue,
+                keywords: nil,
+                lengthPreference: nil
             )
 
-            title = result.title
-            bodyText = result.body
-            hashtags = result.hashtags
-            generatedContent = result
+            do {
+                let response: GenerationResponse = try await APIClient.shared.request(
+                    GenerateEndpoint(),
+                    type: GenerationResponse.self,
+                    body: requestBody
+                )
 
-            isLoading = false
+                await MainActor.run {
+                    title = response.title
+                    bodyText = response.body
+                    hashtags = response.hashtags
+                    generatedContent = GeneratedContent(
+                        title: response.title,
+                        body: response.body,
+                        hashtags: response.hashtags
+                    )
+                    isLoading = false
 
-            let generator = UIImpactFeedbackGenerator(style: .medium)
-            generator.impactOccurred()
+                    // 自动保存草稿
+                    let draft = DraftModel(
+                        id: UUID(),
+                        title: response.title,
+                        body: response.body,
+                        hashtags: response.hashtags.isEmpty ? nil : response.hashtags,
+                        productId: product.id,
+                        productName: product.name,
+                        createdAt: Date(),
+                        updatedAt: Date(),
+                        isUploaded: false
+                    )
+                    modelContext.insert(draft)
+                    try? modelContext.save()
 
-            showRiskDetection = true
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
 
-            showToastMessage("文案生成完成！")
+                    showRiskDetection = true
+                    showToastMessage("文案生成完成！")
+                }
+            } catch {
+                await MainActor.run {
+                    isLoading = false
+                    showToastMessage("生成失败：\(error.localizedDescription)")
+                }
+            }
         }
     }
 

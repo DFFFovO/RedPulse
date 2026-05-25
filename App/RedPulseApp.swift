@@ -68,6 +68,20 @@ struct RedPulseApp: App {
         }
     }()
 
+    init() {
+        Task {
+            #if DEBUG
+            let baseURL = URL(string: "http://localhost:8000")!
+            #else
+            let baseURL = URL(string: "http://114.55.97.114")!
+            #endif
+            await APIClient.shared.configure(
+                with: Config(baseURL: baseURL),
+                tokenProvider: AuthService.shared
+            )
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

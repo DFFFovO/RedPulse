@@ -5,25 +5,14 @@
 //  Created on 2026/05/12.
 //  Copyright © 2026 RedPulse. All rights reserved.
 //
-//  主 Tab 导航视图。
-//  管理应用的四个核心功能模块（产品库、创作、监控、数据），
-//  并响应深链接通知实现跨 Tab 页面跳转。
+//  主 Tab 导航视图（移动端）。
+//  管理五个核心功能模块：产品库、创作、监控、草稿箱、我的。
 //
 
 import SwiftUI
 
 // MARK: - MainTabView
 
-/// 应用的主导航容器，使用 `TabView` 组织四个核心功能模块。
-///
-/// 底部 Tab 栏包含：
-/// - **产品库**（`ProductLibraryView`）：产品信息管理与搜索
-/// - **创作**（`ContentGeneratorView`）：AI 文案生成与编辑
-/// - **监控**（`RiskDashboardView`）：舆情预警列表与处理
-/// - **数据**（`DataDashboardView`）：数据看板与报表导出
-///
-/// 通过监听 `DeepLinkNotification` 通知，支持从 URL Scheme / Universal Link
-/// 跳转到指定 Tab 页面。
 struct MainTabView: View {
     @State private var selectedTab: Int = 0
     @StateObject private var deepLinkHandler = DeepLinkHandler()
@@ -34,15 +23,15 @@ struct MainTabView: View {
                 ProductLibraryView()
             }
             .tabItem {
-                Label("产品库", systemImage: "shippingbox.fill")
+                Label("产品库", systemImage: "archivebox.fill")
             }
             .tag(0)
 
             NavigationStack {
-                ContentGeneratorView()
+                SimpleGeneratorView()
             }
             .tabItem {
-                Label("创作", systemImage: "square.and.pencil")
+                Label("极简生成", systemImage: "wand.and.sparkles")
             }
             .tag(1)
 
@@ -55,12 +44,20 @@ struct MainTabView: View {
             .tag(2)
 
             NavigationStack {
-                DataDashboardView()
+                DraftListView()
             }
             .tabItem {
-                Label("数据", systemImage: "chart.bar.fill")
+                Label("草稿箱", systemImage: "doc.text.fill")
             }
             .tag(3)
+
+            NavigationStack {
+                ProfileView()
+            }
+            .tabItem {
+                Label("我的", systemImage: "person.fill")
+            }
+            .tag(4)
         }
         .onAppear {
             setupAppearance()
@@ -73,10 +70,10 @@ struct MainTabView: View {
         .onChange(of: deepLinkHandler.pendingAction) { _, action in
             guard let action = action else { return }
             switch action {
-            case .product:   selectedTab = 0
-            case .creation:  selectedTab = 1
             case .alert:     selectedTab = 2
-            case .dashboard: selectedTab = 3
+            case .creation:  selectedTab = 1
+            case .product:   selectedTab = 0
+            case .dashboard: selectedTab = 2
             }
             deepLinkHandler.consumePendingAction()
         }
@@ -87,7 +84,6 @@ struct MainTabView: View {
         let brand = UIColor(RPColor.brand)
         let textSecondary = UIColor(RPColor.textSecondary)
 
-        // Tab bar
         let tabAppearance = UITabBarAppearance()
         tabAppearance.configureWithDefaultBackground()
         tabAppearance.backgroundColor = UIColor.white
@@ -111,7 +107,6 @@ struct MainTabView: View {
         UITabBar.appearance().standardAppearance = tabAppearance
         UITabBar.appearance().scrollEdgeAppearance = tabAppearance
 
-        // Nav bar
         let navAppearance = UINavigationBarAppearance()
         navAppearance.configureWithDefaultBackground()
         navAppearance.backgroundColor = UIColor.white

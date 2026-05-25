@@ -29,25 +29,37 @@ struct RiskDashboardView: View {
     private var alerts: [AlertCacheModel]
 
     @State private var isRefreshing = false
+    @State private var activeFilter: String? = nil
 
-    private var severeCount: Int {
-        alerts.filter { $0.severity == "严重" && !$0.isProcessed }.count
+    private var severeAlerts: [AlertCacheModel] {
+        alerts.filter { $0.severity == "严重" && !$0.isProcessed }
     }
 
-    private var moderateCount: Int {
-        alerts.filter { $0.severity == "中度" && !$0.isProcessed }.count
+    private var moderateAlerts: [AlertCacheModel] {
+        alerts.filter { $0.severity == "中度" && !$0.isProcessed }
+    }
+
+    private var filteredAlerts: [AlertCacheModel] {
+        guard let filter = activeFilter else {
+            return alerts.filter { !$0.isProcessed }
+        }
+        return alerts.filter { $0.severity == filter && !$0.isProcessed }
+    }
+
+    private var hasUnprocessed: Bool {
+        alerts.contains { !$0.isProcessed }
     }
 
     var body: some View {
         ZStack {
             RPColor.background.ignoresSafeArea()
             VStack(spacing: 0) {
-                statsSection
+                filterCards
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
                     .padding(.bottom, 16)
 
-                if alerts.isEmpty {
+                if !hasUnprocessed {
                     emptyStateView
                 } else {
                     alertListView
@@ -55,63 +67,67 @@ struct RiskDashboardView: View {
             }
         }
         .navigationTitle("实时监控")
+        .task {
+            await refreshAlerts()
+        }
     }
 
-    private var statsSection: some View {
+    private var filterCards: some View {
         HStack(spacing: 12) {
-            severityBlock(
-                title: "严重",
-                count: severeCount,
-                color: RPColor.danger,
-                icon: "exclamationmark.triangle.fill"
+            filterCard(
+                title: "严重预警",
+                count: severeAlerts.count,
+                accentColor: RPColor.danger,
+                bgColor: Color(red: 1, green: 0.94, blue: 0.94),
+                dotColor: RPColor.danger,
+                key: "严重"
             )
-            .frame(maxWidth: .infinity)
-
-            severityBlock(
-                title: "中度",
-                count: moderateCount,
-                color: RPColor.brand,
-                icon: "exclamationmark.circle.fill"
+            filterCard(
+                title: "中度预警",
+                count: moderateAlerts.count,
+                accentColor: Color.orange,
+                bgColor: Color(red: 1, green: 0.97, blue: 0.93),
+                dotColor: Color.orange,
+                key: "中度"
             )
-            .frame(maxWidth: .infinity)
-
-            severityBlock(
-                title: "已处理",
-                count: alerts.filter(\.isProcessed).count,
-                color: RPColor.success,
-                icon: "checkmark.circle.fill"
-            )
-            .frame(maxWidth: .infinity)
         }
     }
 
-    private func severityBlock(title: String, count: Int, color: Color, icon: String) -> some View {
-        VStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(color.opacity(0.12))
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(color)
+    private func filterCard(title: String, count: Int, accentColor: Color, bgColor: Color, dotColor: Color, key: String) -> some View {
+        let isActive = activeFilter == key
+        return Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                activeFilter = isActive ? nil : key
             }
-            .frame(width: 32, height: 32)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(dotColor)
+                        .frame(width: 8, height: 8)
+                    Text(title)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(accentColor)
+                }
 
-            Text("\(count)")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(RPColor.textPrimary)
+                Text("\(count)")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundColor(accentColor)
 
-            Text(title)
-                .font(.system(size: 11))
-                .foregroundColor(RPColor.textSecondary)
+                Text("点击筛选")
+                    .font(.system(size: 11))
+                    .foregroundColor(accentColor.opacity(0.7))
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(bgColor)
+            .clipShape(RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: RPRadius.xl, style: .continuous)
+                    .stroke(isActive ? accentColor : accentColor.opacity(0.2), lineWidth: isActive ? 2 : 1)
+            )
         }
-        .padding(.vertical, 14)
-        .frame(maxWidth: .infinity)
-        .background(RPColor.surface)
-        .clipShape(RoundedRectangle(cornerRadius: RPRadius.lg, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: RPRadius.lg, style: .continuous)
-                .stroke(RPColor.border, lineWidth: 1)
-        )
+        .buttonStyle(.plain)
     }
 
     private var emptyStateView: some View {
@@ -144,7 +160,7 @@ struct RiskDashboardView: View {
     private var alertListView: some View {
         ScrollView {
             LazyVStack(spacing: 12) {
-                ForEach(alerts) { alert in
+                ForEach(filteredAlerts) { alert in
                     NavigationLink(destination: AlertDetailView(alert: alert)) {
                         AlertCardView(alert: alert)
                     }

@@ -239,6 +239,8 @@ public struct DashboardDTO: Codable {
     public let activeAlerts: Int
     public let averageSafetyScore: Double
     public let riskTrend: [RiskTrendPoint]
+    public let detectionCount: Int
+    public let recentTrend: [RiskTrendPoint]
 
     enum CodingKeys: String, CodingKey {
         case totalProducts
@@ -247,6 +249,8 @@ public struct DashboardDTO: Codable {
         case activeAlerts
         case averageSafetyScore
         case riskTrend
+        case detectionCount
+        case recentTrend
     }
 }
 

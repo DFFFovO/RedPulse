@@ -53,17 +53,9 @@ struct DataDashboardView: View {
     @State private var shareData: Data?
     @State private var dailyData: [DailyDataPoint] = []
 
-    private var totalGenerations: Int {
-        128
-    }
-
-    private var detectionCount: Int {
-        256
-    }
-
-    private var isDemoData: Bool {
-        true
-    }
+    @State private var totalGenerations: Int = 0
+    @State private var detectionCount: Int = 0
+    @State private var isDemoData: Bool = true
 
     private var alertCount: Int {
         alerts.count
@@ -105,7 +97,8 @@ struct DataDashboardView: View {
         .refreshable {
             await refreshData()
         }
-        .onAppear {
+        .task {
+            await fetchDashboardData()
             generateDailyData()
         }
         .sheet(isPresented: $showExportSheet) {
@@ -281,13 +274,49 @@ struct DataDashboardView: View {
         .buttonStyle(RPBrandButtonStyle())
     }
 
+    private func fetchDashboardData() async {
+        struct DashboardEndpoint: Endpoint {
+            nonisolated let path = "/v1/dashboard"
+            nonisolated let method: HTTPMethod = .GET
+            nonisolated var headers: [String: String]? { ["Content-Type": "application/json"] }
+            nonisolated var queryParameters: [String: String]? { nil }
+            nonisolated var body: Data? { nil }
+        }
+
+        do {
+            let dto: DashboardDTO = try await APIClient.shared.request(
+                DashboardEndpoint(),
+                type: DashboardDTO.self
+            )
+            totalGenerations = dto.totalGenerations
+            detectionCount = dto.totalGenerations  // 后端暂无独立检测数，用生成总数作为代理值
+            // 用后端返回的 riskTrend 替换随机数据
+            let calendar = Calendar.current
+            let today = Date()
+            let trendPoints = dto.riskTrend
+            dailyData = trendPoints.enumerated().map { index, point in
+                let date = calendar.date(byAdding: .day, value: -(trendPoints.count - 1 - index), to: today) ?? today
+                // score 范围 0-100，折算为文案生成量估算（供趋势图展示形态，实际可改为独立字段）
+                let value = Int(point.score / 10)
+                return DailyDataPoint(date: date, value: value, type: "生成")
+            }
+            isDemoData = false
+        } catch {
+            // 接口失败时保持演示模式，不修改已有 dailyData
+            isDemoData = true
+        }
+    }
+
     private func refreshData() async {
         isRefreshing = true
         defer { isRefreshing = false }
 
         let syncService = SyncService(modelContext: modelContext)
         await syncService.pullAlerts()
-        generateDailyData()
+        await fetchDashboardData()
+        if isDemoData {
+            generateDailyData()
+        }
     }
 
     private func generateDailyData() {

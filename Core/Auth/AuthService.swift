@@ -115,6 +115,34 @@ public final class AuthService: ObservableObject, TokenProvider {
     }
     #endif
 
+    public func sendVerificationCode(phone: String) async throws {
+        guard phone.count == 11, phone.allSatisfy(\.isNumber) else {
+            throw AuthError.invalidPhone
+        }
+        #if DEBUG
+        return
+        #else
+        struct SendCodeRequest: Codable { let phone: String }
+        struct SendCodeResponse: Codable { let message: String }
+        do {
+            let _: SendCodeResponse = try await APIClient.shared.request(
+                AuthEndpoint.sendCode,
+                type: SendCodeResponse.self,
+                body: SendCodeRequest(phone: phone)
+            )
+        } catch let error as APIClientError {
+            switch error {
+            case .serverError(let code):
+                throw AuthError.serverError("发送失败 (\(code))")
+            case .networkError(let e):
+                throw AuthError.networkError(e)
+            default:
+                throw AuthError.unknown
+            }
+        }
+        #endif
+    }
+
     public func login(phone: String, code: String) async throws {
         guard phone.count == 11, phone.allSatisfy(\.isNumber) else {
             throw AuthError.invalidPhone
@@ -124,10 +152,13 @@ public final class AuthService: ObservableObject, TokenProvider {
         }
 
         #if DEBUG
+        guard code == "000000" else {
+            throw AuthError.serverError("验证码错误")
+        }
         let mock = UserInfo(
             id: "test-user-001",
             phone: phone,
-            nickname: "测试用户",
+            nickname: "小李运营",
             avatarURL: nil
         )
         user = mock
@@ -188,10 +219,13 @@ public final class AuthService: ObservableObject, TokenProvider {
         }
 
         #if DEBUG
+        guard code == "000000" else {
+            throw AuthError.serverError("验证码错误")
+        }
         let mock = UserInfo(
             id: "test-user-001",
             phone: phone,
-            nickname: "测试用户",
+            nickname: "小李运营",
             avatarURL: nil
         )
         user = mock
@@ -323,6 +357,7 @@ public final class AuthService: ObservableObject, TokenProvider {
 }
 
 private enum AuthEndpoint: Endpoint {
+    case sendCode
     case login
     case register
     case refresh
@@ -330,20 +365,22 @@ private enum AuthEndpoint: Endpoint {
 
     nonisolated var path: String {
         switch self {
+        case .sendCode:
+            return "/v1/auth/send-code"
         case .login:
-            return "/auth/login"
+            return "/v1/auth/login"
         case .register:
-            return "/auth/register"
+            return "/v1/auth/login"
         case .refresh:
-            return "/auth/refresh"
+            return "/v1/auth/refresh"
         case .deleteAccount:
-            return "/auth/delete"
+            return "/v1/auth/logout"
         }
     }
 
     nonisolated var method: HTTPMethod {
         switch self {
-        case .login, .register, .refresh, .deleteAccount:
+        case .sendCode, .login, .register, .refresh, .deleteAccount:
             return .POST
         }
     }

@@ -64,9 +64,27 @@ public actor APIClient {
 
     private let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
-        decoder.dateDecodingStrategy = .formatted(formatter)
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let string = try container.decode(String.self)
+            let formats = [
+                "yyyy-MM-dd'T'HH:mm:ss.SSSSSSZ",
+                "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+                "yyyy-MM-dd'T'HH:mm:ssZ",
+                "yyyy-MM-dd'T'HH:mm:ss.SSSSSS",
+                "yyyy-MM-dd'T'HH:mm:ss",
+            ]
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            for format in formats {
+                formatter.dateFormat = format
+                if let date = formatter.date(from: string) { return date }
+            }
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "无法解析日期: \(string)"
+            )
+        }
         return decoder
     }()
 
@@ -79,9 +97,9 @@ public actor APIClient {
         // TODO: Implement SSL Certificate Pinning via URLSessionDelegate
         session = URLSession(configuration: configuration)
         #if DEBUG
-        config = Config(baseURL: URL(string: "http://localhost:8080")!)
+        config = Config(baseURL: URL(string: "http://localhost:8000")!)
         #else
-        config = Config(baseURL: URL(string: "https://api.redpulse.app")!)
+        config = Config(baseURL: URL(string: "http://114.55.97.114")!)
         #endif
     }
 

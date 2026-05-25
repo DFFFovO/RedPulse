@@ -6,31 +6,32 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		BB00000000000002BBBBBBBB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB00000000000001BBBBBBBB /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		04993C032FB305E100140AAE /* RedPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RedPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		04C50B522FB4272C00B75CCB /* RedPulse.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = RedPulse.xcodeproj; sourceTree = "<group>"; };
+		BB00000000000001BBBBBBBB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		04993C112FB305E300140AAE /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-				LICENSE,
-				README.md,
-			);
-			target = 04993C022FB305E100140AAE /* RedPulse */;
-		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		04993C052FB305E100140AAE /* RedPulse */ = {
+		AA00000000000001AAAAAAAA /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				04993C112FB305E300140AAE /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			name = RedPulse;
-			path = .;
+			name = App;
+			path = App;
+			sourceTree = "<group>";
+		};
+		AA00000000000002AAAAAAAA /* Core */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Core;
+			path = Core;
+			sourceTree = "<group>";
+		};
+		AA00000000000003AAAAAAAA /* Features */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Features;
+			path = Features;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,7 +50,10 @@
 		04993BFA2FB305E100140AAE = {
 			isa = PBXGroup;
 			children = (
-				04993C052FB305E100140AAE /* RedPulse */,
+				AA00000000000001AAAAAAAA /* App */,
+				AA00000000000002AAAAAAAA /* Core */,
+				AA00000000000003AAAAAAAA /* Features */,
+				BB00000000000001BBBBBBBB /* Assets.xcassets */,
 				04993C042FB305E100140AAE /* Products */,
 			);
 			sourceTree = "<group>";
@@ -59,11 +63,6 @@
 			children = (
 				04993C032FB305E100140AAE /* RedPulse.app */,
 			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		04C50B532FB4272C00B75CCB /* Products */ = {
-			isa = PBXGroup;
 			name = Products;
 			sourceTree = "<group>";
 		};
@@ -83,7 +82,9 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				04993C052FB305E100140AAE /* RedPulse */,
+				AA00000000000001AAAAAAAA /* App */,
+				AA00000000000002AAAAAAAA /* Core */,
+				AA00000000000003AAAAAAAA /* Features */,
 			);
 			name = RedPulse;
 			packageProductDependencies = (
@@ -119,12 +120,6 @@
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 04993C042FB305E100140AAE /* Products */;
 			projectDirPath = "";
-			projectReferences = (
-				{
-					ProductGroup = 04C50B532FB4272C00B75CCB /* Products */;
-					ProjectRef = 04C50B522FB4272C00B75CCB /* RedPulse.xcodeproj */;
-				},
-			);
 			projectRoot = "";
 			targets = (
 				04993C022FB305E100140AAE /* RedPulse */,
@@ -137,6 +132,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BB00000000000002BBBBBBBB /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,18 +274,24 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 85A9HBKWDA;
+				DEVELOPMENT_TEAM = 639S7DP923;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RedPulse;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "RedPulse 使用面容 ID 快速解锁应用，保护您的账户安全。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "RedPulse 需要将 AI 生成的配图保存到您的相册。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "RedPulse 需要访问您的相册以选择产品参考图和反馈截图。";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = XHS.RedPulse;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dengting.redpulse2026;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -309,18 +311,24 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 85A9HBKWDA;
+				DEVELOPMENT_TEAM = 639S7DP923;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = RedPulse;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "RedPulse 使用面容 ID 快速解锁应用，保护您的账户安全。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "RedPulse 需要将 AI 生成的配图保存到您的相册。";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "RedPulse 需要访问您的相册以选择产品参考图和反馈截图。";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = XHS.RedPulse;
+				PRODUCT_BUNDLE_IDENTIFIER = com.dengting.redpulse2026;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;

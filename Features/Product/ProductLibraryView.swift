@@ -39,6 +39,7 @@ struct ProductLibraryView: View {
     @State private var editingProduct: ProductModel?
     @State private var previewProduct: ProductModel?
     @State private var showPreview = false
+    @State private var showGenerateAlert = false
 
     private let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
 
@@ -179,19 +180,37 @@ struct ProductLibraryView: View {
                     .lineSpacing(4)
             }
 
-            Button {
-                editingProduct = nil
-                showEditSheet = true
-            } label: {
-                Label("添加第一个产品", systemImage: "plus")
-                    .font(.system(size: 15, weight: .semibold))
+            VStack(spacing: 12) {
+                Button {
+                    editingProduct = nil
+                    showEditSheet = true
+                } label: {
+                    Label("添加第一个产品", systemImage: "plus")
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                .buttonStyle(RPBrandButtonStyle(fullWidth: false, height: 46))
+
+                Button(action: { showGenerateAlert = true }) {
+                    Label("生成示例数据（测试用）", systemImage: "sparkles")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(RPColor.brand)
+                }
+                .buttonStyle(.bordered)
+                .tint(RPColor.brand)
             }
-            .buttonStyle(RPBrandButtonStyle(fullWidth: false, height: 46))
             .padding(.horizontal, 28)
 
             Spacer()
         }
         .frame(maxWidth: .infinity)
+        .alert("生成示例产品", isPresented: $showGenerateAlert) {
+            Button("取消", role: .cancel) {}
+            Button("生成") {
+                generateSampleProducts()
+            }
+        } message: {
+            Text("将生成 5 个示例产品方便测试。")
+        }
     }
 
     private func previewOverlay(product: ProductModel) -> some View {
@@ -292,6 +311,36 @@ struct ProductLibraryView: View {
 
     private func draftsCount(for productId: UUID) -> Int {
         allDrafts.filter { $0.productId == productId }.count
+    }
+
+    private func generateSampleProducts() {
+        let sampleData = [
+            ("智能水杯", "500ml", "科技感、专业、现代", "精准温度监测|智能提醒|保温性能强|环保材质", "上班族、健身爱好者、办公室工作人群", "智能家居", "99-199元"),
+            ("羽绒睡眠枕", "标准", "温暖、舒适、亲切", "贴身舒适|深度睡眠|透气吸湿|健康护颈", "睡眠质量差的人群、颈椎不适者、追求高品质生活的消费者", "家纺用品", "298-498元"),
+            ("植物精油香薰机", "300ml", "舒适、自然、放松", "静音设计|智能定时|绿色环保|多色灯光", "家庭主妇、瑜伽爱好者、追求生活品质的女性", "香薰产品", "69-129元"),
+            ("蓝牙无线耳机Pro", "标准", "年轻、潮酷、高端", "专业降噪|高保真音质|超长续航|舒适佩戴", "通勤族、音乐爱好者、商务人士、游戏玩家", "音频设备", "399-599元"),
+            ("折叠式瑜伽垫", "5mm", "健康、活力、自然", "易于携带|防滑耐用|环保无味|多色选择", "瑜伽爱好者、健身房常客、家庭锻炼人群", "运动器材", "129-189元"),
+        ]
+
+        for (name, spec, tone, points, audience, category, price) in sampleData {
+            let product = ProductModel(
+                id: UUID(),
+                name: name,
+                productSpec: spec,
+                tonePreference: tone,
+                sellingPoints: points,
+                targetAudience: audience,
+                category: category,
+                priceRange: price,
+                notes: "示例产品，用于测试",
+                monitorKeywords: [],
+                imageDataList: []
+            )
+            modelContext.insert(product)
+        }
+
+        try? modelContext.save()
+        service.fetchProducts()
     }
 }
 

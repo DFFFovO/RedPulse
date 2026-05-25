@@ -322,9 +322,21 @@ struct AlertDetailView: View {
         alert.isProcessed = true
         try? modelContext.save()
 
+        let alertId = alert.id.uuidString.lowercased()
         Task {
-            let syncService = SyncService(modelContext: modelContext)
-            await syncService.pullAlerts()
+            // Notify server that this alert has been read (fire-and-forget style,
+            // but we still wait so we can clear isProcessing afterwards).
+            struct MarkReadEndpoint: Endpoint {
+                let alertId: String
+                nonisolated var path: String { "/v1/alerts/\(alertId)/read" }
+                nonisolated var method: HTTPMethod { .PATCH }
+            }
+            struct MarkReadResponse: Codable { let message: String }
+            _ = try? await APIClient.shared.request(
+                MarkReadEndpoint(alertId: alertId),
+                type: MarkReadResponse.self
+            )
+
             isProcessing = false
             showToastMessage("已标记为处理")
         }

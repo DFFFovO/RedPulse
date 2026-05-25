@@ -53,10 +53,10 @@ final class WordBankUpdateManager {
                 }
 
                 self.persistWordBank(data)
-            DispatchQueue.main.async {
-                UserDefaults.standard.set(Date(), forKey: self.lastUpdateKey)
-                completion(true)
-            }
+                DispatchQueue.main.async {
+                    UserDefaults.standard.set(Date(), forKey: self.lastUpdateKey)
+                    completion(true)
+                }
             }
         }
     }
@@ -73,7 +73,12 @@ final class WordBankUpdateManager {
     }
 
     private func downloadWordBank(completion: @escaping (Data?) -> Void) {
-        guard let url = URL(string: "https://api.redpulse.app/v1/wordbank") else {
+        #if DEBUG
+        let baseURL = "http://localhost:8000"
+        #else
+        let baseURL = "http://114.55.97.114"
+        #endif
+        guard let url = URL(string: "\(baseURL)/v1/wordbank") else {
             completion(nil)
             return
         }
@@ -82,6 +87,9 @@ final class WordBankUpdateManager {
         request.httpMethod = "GET"
         request.timeoutInterval = 60
         request.cachePolicy = .reloadIgnoringLocalCacheData
+        if let token = KeychainManager.loadAccessToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        }
 
         URLSession.shared.dataTask(with: request) { data, response, error in
             guard let data = data, error == nil,

@@ -60,3 +60,13 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots/**/*.png
 fastlane/test_output
+
+# Python 虚拟环境
+backend/venv/
+
+# macOS
+.DS_Store
+
+# 环境配置（含密钥，不提交）
+backend/.env
+.env

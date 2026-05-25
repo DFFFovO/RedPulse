@@ -472,6 +472,7 @@ struct ProductEditView: View {
                 product.monitorKeywords = monitorKeywords
                 product.imageDataList = imageDataList
                 try service.updateProduct(product)
+                isLoading = false
                 showToast(message: "产品已更新") {
                     dismiss()
                 }
@@ -488,16 +489,17 @@ struct ProductEditView: View {
                     monitorKeywords: monitorKeywords,
                     imageDataList: imageDataList
                 )
+                isLoading = false
                 showToast(message: "产品已添加") {
                     dismiss()
                 }
             }
         } catch let error as ValidationError {
+            isLoading = false
             showToast(message: error.errorDescription ?? "保存失败", isError: true)
-            isLoading = false
         } catch {
-            showToast(message: "保存失败：\(error.localizedDescription)", isError: true)
             isLoading = false
+            showToast(message: "保存失败：\(error.localizedDescription)", isError: true)
         }
     }
 
@@ -560,12 +562,13 @@ struct ProductEditView: View {
         isLoading = true
         do {
             try service.deleteProduct(product)
+            isLoading = false
             showToast(message: "产品已删除") {
                 dismiss()
             }
         } catch {
-            showToast(message: "删除失败：\(error.localizedDescription)", isError: true)
             isLoading = false
+            showToast(message: "删除失败：\(error.localizedDescription)", isError: true)
         }
     }
 
